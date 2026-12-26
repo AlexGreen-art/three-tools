@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Samuraj</title>
+<style>
+:root{
+  --paper:#f2ebdd; --card:#fbf7ef; --ink:#221c18; --muted:#7a6c5f; --line:#e1d6c3;
+  --brown:#6b4a2f; --brown-soft:#d9c6ad; --rust:#b3402e; --ochre:#b08a4a; --noticed:#b08a4a;
+  --shadow:0 2px 10px rgba(60,40,20,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:normal;margin:0 0 .5em}
+h2{font-size:1.3rem}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.55em 1em;cursor:pointer;min-height:44px}
+button:active{transform:scale(.98)}
+button.primary{background:var(--brown);color:#fff;border-color:var(--brown)}
+button.link{background:none;border:0;color:var(--brown);text-decoration:underline;min-height:auto;padding:.3em}
+button:disabled{opacity:.4}
+input,textarea,select{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:.6em .7em;width:100%}
+textarea{resize:vertical}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+.row{display:flex;gap:.6em;align-items:center}
+.row button{white-space:nowrap;flex:0 0 auto}
+.between{justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1em 1.1em;margin:0 0 1em;box-shadow:var(--shadow)}
+[hidden]{display:none!important}
+
+/* ekrany startowe */
+.screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 16px 32px;gap:1em}
+.hero{width:100%;max-width:440px;border-radius:16px;box-shadow:var(--shadow);display:block}
+.hero.lockimg{width:auto;max-width:100%;max-height:58vh;margin:0 auto}
+#lock{gap:.6em;padding-top:14px}
+@media (max-height:520px){.hero.lockimg{display:none}}
+#lock .box .f{margin:.3em 0}
+#lock .box .sosbig{margin-top:.6em}
+.box{width:100%;max-width:440px}
+.box h1{font-size:1.7rem;text-align:center;margin-top:.2em}
+.box p{margin:.4em 0}
+.box .f{display:block;margin:.7em 0}
+.box .f span{display:block;font-size:.9rem;color:var(--muted);margin-bottom:.25em}
+.box button.primary{width:100%;margin-top:.6em}
+.sub{text-align:center;font-family:Georgia,serif;color:var(--muted);margin:-.4em 0 .2em}
+.author{text-align:center;color:var(--muted);font-size:.85rem;margin:-.3em 0 .8em}
+.status{min-height:1.4em;color:var(--rust);font-size:.92rem;margin-top:.4em}
+.note-box{background:#efe4d1;border-radius:12px;padding:.7em .9em;font-size:.92rem}
+
+/* przycisk ratunku */
+.sosbig{display:block;width:100%;margin-top:1em;padding:1em;font-size:1.25rem;border-radius:14px;border:0;background:var(--ochre);color:#fff;box-shadow:var(--shadow)}
+.sosbig small{font-size:.72em;opacity:.9}
+
+/* aplikacja */
+header{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 16px}
+header h1{font-size:1.2rem;margin:0}
+header .acts{display:flex;gap:.4em}
+header .acts button{min-height:40px;padding:.4em .8em}
+header .sosh{background:var(--ochre);color:#fff;border-color:var(--ochre)}
+main{padding:14px 16px 96px;max-width:640px;margin:0 auto}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom button{flex:1 1 0;min-width:0;border:0;border-radius:0;background:none;padding:.7em 0;font-size:.68rem;letter-spacing:-.01em;color:var(--muted);min-height:56px}
+nav.bottom button.on{color:var(--brown);font-weight:600;box-shadow:inset 0 3px 0 var(--brown)}
+#savestate{font-size:.75rem;color:var(--muted)}
+
+.datenav{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8em}
+.datenav strong{font-family:Georgia,serif;font-weight:normal;font-size:1.1rem}
+.datenav .pill{display:inline-block;margin-left:.4em;font-size:.75rem;background:var(--brown-soft);border-radius:999px;padding:.1em .6em}
+.goal{padding:.8em 0;border-top:1px solid var(--line)}
+.goal:first-of-type{border-top:0}
+.gname{font-size:1.05rem}
+.gname small{display:block;color:var(--muted);font-size:.82rem}
+.tri{display:flex;gap:.5em;margin-top:.5em}
+.tri button{flex:1}
+.tri button.on.done{background:var(--brown);color:#fff;border-color:var(--brown)}
+.tri button.on.noticed{background:#efe0c2;border-color:var(--noticed)}
+.goal .note{margin-top:.5em;font-size:.92rem}
+.pct{display:flex;align-items:center;gap:.6em;margin-top:.5em}
+.pct button{width:52px;font-size:1.3rem;padding:.2em}
+.pct .val{flex:1;text-align:center;font-size:1.2rem}
+.pct.water button{width:auto;font-size:.95rem;padding:.3em .8em}
+.pct.water .val{font-size:1.5rem;line-height:1.1}
+.pct.water .val small{display:block;font-size:.8rem;color:var(--muted)}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brown);border-radius:6px}
+
+table.grid{width:100%;border-collapse:collapse;font-size:.82rem;table-layout:fixed}
+table.grid th,table.grid td{padding:.45em .1em;text-align:center;border-bottom:1px solid var(--line)}
+table.grid th:first-child,table.grid td:first-child{text-align:left;width:34%;padding-right:.3em;word-break:break-word}
+table.grid th{font-weight:normal;color:var(--muted);font-size:.74rem}
+td.na{background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(120,100,80,.08) 4px 8px)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%}
+.dot.full{background:var(--brown)}
+.dot.ring{border:2px solid var(--noticed)}
+.dot.empty{width:5px;height:5px;background:var(--brown-soft)}
+.mini{display:block;margin:0 auto;width:80%;height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--brown)}
+.legend{display:flex;gap:1em;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-top:.6em}
+.gstat{margin:.8em 0}
+ul.steps{list-style:none;margin:0 0 .7em;padding:0}
+ul.steps li{display:flex;align-items:center;justify-content:space-between;gap:.5em;padding:.5em 0;border-top:1px solid var(--line)}
+ul.steps li:first-child{border-top:0}
+ul.steps label{display:flex;align-items:center;gap:.6em;flex:1;font-size:1rem}
+ul.steps input[type=checkbox]{width:24px;height:24px;accent-color:var(--brown);flex:0 0 auto}
+ul.steps li.done span{color:var(--muted);text-decoration:line-through}
+ul.steps .sacts{display:flex;align-items:center;gap:.2em}
+ul.steps button.x{min-height:36px;width:36px;padding:0;border:0;background:none;font-size:1.3rem;color:var(--muted)}
+ul.steps button.link{font-size:.85rem}
+ul.rlist{margin:.2em 0 .8em;padding-left:1.2em}
+ul.rlist li{margin:.25em 0}
+ul.rlist button.link{font-size:.85rem;padding:.1em .3em}
+.card h3{font-size:1.05rem;margin:.2em 0 .4em}
+
+.goalrow{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;padding:.7em 0;border-top:1px solid var(--line)}
+.goalrow:first-of-type{border-top:0}
+.goalrow .gname{flex:1 1 100%}
+.goalrow button{min-height:38px;padding:.3em .7em;font-size:.9rem}
+.goalrow.shelf .gname{color:var(--muted)}
+
+/* pamiętnik */
+.entry{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.8em 1em;margin:0 0 .7em;box-shadow:var(--shadow)}
+.entry .ed{font-size:.8rem;color:var(--muted)}
+.tag{display:inline-block;margin-left:.3em;font-size:.72rem;background:var(--brown-soft);color:var(--brown);border-radius:999px;padding:.05em .55em}
+.entry .et{font-family:Georgia,serif;font-size:1.05rem;margin:.15em 0}
+.entry .ep{font-size:.9rem;color:#4a3f36;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.entrytext{white-space:pre-wrap;line-height:1.55;margin:.6em 0 0}
+#edText{min-height:40vh;line-height:1.5}
+/* wieczór */
+.evening h2{text-align:center;font-size:1.5rem}
+.evening textarea.armorbg{min-height:52vh;font-size:1.1rem;line-height:1.5;color:#140f0c;font-weight:500;background-color:var(--card);background-size:cover;background-position:center 60%}
+.evening button.primary{width:100%;margin-top:.8em;font-size:1.1rem;min-height:52px}
+#farewell{position:fixed;inset:0;z-index:50;background:rgba(34,28,24,.94);color:#f2ebdd;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Georgia,serif;font-size:1.4rem;opacity:0;transition:opacity 1s}
+#farewell.show{opacity:1}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:60;background:rgba(34,28,24,.45);display:flex;align-items:flex-end;justify-content:center}
+#mbox{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:1.2em 1.1em calc(1.2em + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+#mbox .f{display:block;margin:.7em 0}
+#mbox .f span{display:block;font-size:.9rem;color:var(--muted);margin-bottom:.25em}
+.mfoot{display:flex;gap:.6em;justify-content:flex-end;margin-top:1em}
+#toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));z-index:70;background:var(--ink);color:#fff;border-radius:12px;padding:.8em 1em;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+
+/* ratunek */
+#rescue{position:fixed;inset:0;z-index:100;background:#efe6d6;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:1.1em;padding:56px 16px 24px;text-align:center;overflow:auto}
+#rescue .rtop{position:absolute;top:10px;right:12px}
+.breath{flex:0 0 auto;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#e0c9a3,#9a7246);animation:breath 10s ease-in-out infinite;box-shadow:0 0 40px rgba(154,114,70,.35)}
+@keyframes breath{0%{transform:scale(.6)}40%{transform:scale(1)}50%{transform:scale(1)}100%{transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.breath{animation-duration:16s}}
+#rescue .rhint{margin:0;color:var(--muted);font-size:.95rem}
+#rescue .rcard{max-width:520px;width:100%;background:#fffaf2;border-radius:18px;padding:1.2em 1.2em;box-shadow:var(--shadow);font-size:1.3rem;line-height:1.45;min-height:5em;display:flex;align-items:center;justify-content:center}
+#rescue .rbtns{display:flex;gap:.6em;flex-wrap:wrap;justify-content:center;width:100%;max-width:520px}
+#rescue .rbtns button{flex:1;font-size:1.05rem;min-height:52px}
+#rescue .rbtns .go{background:var(--brown);color:#fff;border:0}
+.help{max-width:520px;width:100%;margin-top:.6em;background:#fffaf2;border-radius:16px;padding:.9em 1em;text-align:left;box-shadow:var(--shadow)}
+.help h3{font-size:1.05rem;margin:0 0 .4em}
+.help a{display:flex;justify-content:space-between;gap:.6em;align-items:center;text-decoration:none;color:var(--ink);border-top:1px solid var(--line);padding:.6em 0}
+.help a:first-of-type{border-top:0}
+.help a strong{color:var(--brown);font-size:1.1rem;white-space:nowrap}
+.jezyk{position:absolute;top:calc(env(safe-area-inset-top) + .7em);right:1em;z-index:5;font-size:.9rem;letter-spacing:.08em;color:#8a7a66;background:rgba(251,247,239,.85);padding:.2em .6em;border-radius:1em}.jezyk span{cursor:pointer;padding:.2em .3em}.jezyk span.akt{color:#7a4a1e;font-weight:bold}
+.screen{position:relative}
+</style>
+</head>
+<body>
+<div id="demobar"><a href="../index.html">← Three tools</a><span>Browser demo with fictional data. PIN: <b>1234</b>. What you type stays in your browser.</span><button onclick="KEY=null;Object.keys(localStorage).filter(k=>k.startsWith('an_')).forEach(k=>localStorage.removeItem(k));location.reload()">Start again</button></div>
+<style>#demobar{display:flex;flex-wrap:wrap;gap:.3em 1.2em;align-items:center;justify-content:center;padding:.5em 1em;font:14px/1.4 system-ui,sans-serif;background:#22332c;color:#eef3ee}#demobar a,#demobar button{color:#eef3ee;background:none;border:0;font:inherit;text-decoration:underline;cursor:pointer;padding:.2em 0;min-height:0;width:auto;margin:0}</style>
+
+
+<!-- pierwsze uruchomienie -->
+<section id="intro" class="screen" hidden>
+  <div class="jezyk"></div>
+  <img class="hero" src="img/intro.jpg" alt="">
+  <div class="box">
+    <h1>Samuraj</h1>
+    <p class="sub">asystent nawyków</p>
+    <p class="author">Aleksandra Stelmach · przy użyciu Claude Opus 5.5</p>
+    <p>Miejsce na kilka codziennych rzeczy: leki, wodę, medytację i to, co sam dopiszesz. Bez ocen, bez punktów karnych. Odhaczasz, zauważasz, odkładasz zbroję na noc.</p>
+    <p class="note-box"><strong>To nie jest narzędzie medyczne.</strong> Aplikacja pomaga w nawykach, ale nie zastępuje lekarza ani terapeuty i nie wzywa pomocy. W nagłej sytuacji dzwoń pod 112.</p>
+    <p class="note-box">Wszystko zostaje na tym telefonie i jest zaszyfrowane Twoim PIN-em. Nic nie jest wysyłane do internetu.</p>
+    <button class="primary" data-act="introok">Dalej</button>
+    <button class="sosbig" data-act="sosopen">Ratunek <small>— od razu</small></button>
+  </div>
+</section>
+
+<!-- ustawienie PIN-u i blokada -->
+<section id="lock" class="screen" hidden>
+  <div class="jezyk"></div>
+  <img class="hero lockimg" src="img/intro.jpg" alt="">
+  <div class="box" id="lockform"></div>
+</section>
+
+<!-- aplikacja -->
+<div id="app" hidden>
+  <header><div class="row between">
+    <h1>Samuraj</h1>
+    <div class="acts"><button class="sosh" data-act="sosopen">Ratunek</button><button data-act="lock" title="Zablokuj">🔒</button></div>
+  </div><div id="savestate"></div></header>
+  <main id="view"></main>
+  <nav class="bottom">
+    <button data-act="tab" data-v="dzis">Dziś</button>
+    <button data-act="tab" data-v="raport">Raport</button>
+    <button data-act="tab" data-v="przeglad">Przegląd</button>
+    <button data-act="tab" data-v="pamietnik">Pamiętnik</button>
+    <button data-act="tab" data-v="wieczor">Wieczór</button>
+    <button data-act="tab" data-v="cele">Cele</button>
+    <button data-act="tab" data-v="wiecej">Więcej</button>
+  </nav>
+</div>
+
+<!-- ratunek: działa bez PIN-u i bez internetu -->
+<div id="rescue" hidden>
+  <div class="rtop"><button data-act="sosclose">Zamknij</button></div>
+  <div class="breath" aria-hidden="true"></div>
+  <p class="rhint">Patrz na koło. Oddychaj, jak Ci wygodnie — nic nie musisz wymuszać.</p>
+  <div class="rcard" id="sostext"></div>
+  <div class="rbtns"><button class="go" data-act="sosnext">Następne</button><button data-act="sosnext">Inne</button></div>
+  <div class="help">
+    <h3>Możesz też z kimś porozmawiać</h3>
+    <a href="tel:116123"><span>Telefon Zaufania dla dorosłych<br><small class="muted">całą dobę, bezpłatnie</small></span><strong>116 123</strong></a>
+    <a href="tel:800702222"><span>Centrum Wsparcia<br><small class="muted">całą dobę, bezpłatnie</small></span><strong>800 70 2222</strong></a>
+    <a href="tel:112"><span>Zagrożenie życia lub zdrowia</span><strong>112</strong></a>
+  </div>
+</div>
+
+<div id="modal" hidden><div id="mbox"></div></div>
+<div id="toast"></div>
+<input type="file" id="fileRestore" accept=".json,application/json,text/plain,*/*" hidden>
+
+<script>
+'use strict';
+/* ================= język PL / EN ================= */
+const LANG = (() => { try { const q = (location.search.match(/[?&]lang=(pl|en)/) || [])[1]; if (q) { localStorage.setItem('samuraj_lang', q); return q; } return localStorage.getItem('samuraj_lang') || 'en'; } catch (e) { return 'en'; } })();
+const EN = {
+"+ szklanka":"+ glass",
+"− szklanka":"− glass",
+"1 godzina":"1 hour",
+"1 minuta":"1 minute",
+"15 minut":"15 minutes",
+"5 minut":"5 minutes",
+"nigdy":"never",
+"Aleksandra Stelmach · przy użyciu Claude Opus 5.5":"Aleksandra Stelmach · built with Claude Opus 5.5",
+"Anuluj":"Cancel",
+"Aplikacja pomaga w nawykach, ale nie zastępuje lekarza ani terapeuty i nie wzywa pomocy. W nagłej sytuacji dzwoń pod 112.":"The app helps with habits, but it doesn’t replace a doctor or therapist and it doesn’t call for help. In an emergency, call your local emergency number.",
+"Bierzesz leki rano i wieczorem? Dodaj dwa cele, np. „Leki rano” i „Leki wieczór”.":"Taking medication morning and evening? Add two goals, e.g. “Medication AM” and “Medication PM”.",
+"Blokada":"Lock",
+"Cel na półce. Historia zostaje.":"Goal shelved. The history stays.",
+"Cele":"Goals",
+"Cele odłożone na później. Nie ma ich na codziennej liście, ale historia zostaje.":"Goals put aside for later. They’re not on the daily list, but their history stays.",
+"Centrum Wsparcia":"Support Centre (Poland)",
+"Co najmniej 4 cyfry. Chroni Twoje wpisy.":"At least 4 digits. It protects your entries.",
+"Co odkładasz i dlaczego (opcjonalnie)":"What you’re putting aside and why (optional)",
+"Co poszło dobrze":"What went well",
+"Co poszło źle — odkładam":"What didn’t go well — putting it down",
+"Co zostawiasz tutaj, zanim pójdziesz spać?":"What do you leave here before you go to sleep?",
+"Dalej":"Next",
+"Dane są tylko na tym telefonie, zaszyfrowane PIN-em. Nic nie jest wysyłane do internetu.":"Your data stays only on this phone, encrypted with your PIN. Nothing is sent to the internet.",
+"Dodaj":"Add",
+"Dodaj cel":"Add goal",
+"Dotknij czegoś obok siebie. Jest gładkie czy szorstkie? Chłodne czy ciepłe?":"Touch something next to you. Is it smooth or rough? Cool or warm?",
+"Dziś":"Today",
+"Edytuj":"Edit",
+"Inne":"Other",
+"Jedno łagodne powiadomienie dziennie o wybranej godzinie.":"One gentle notification a day at a time you choose.",
+"Kopia":"Backup",
+"Kopia to zaszyfrowany plik. Przyda się przy zmianie telefonu. Otworzysz ją tylko swoim PIN-em.":"A backup is an encrypted file. Useful when you change phones. Only your PIN can open it.",
+"Kopiuj raport jako tekst":"Copy report as text",
+"Krok czeka na jutro.":"The step is waiting for tomorrow.",
+"Mam kopię — wczytaj z pliku":"I have a backup — restore from file",
+"Miejsce na kilka codziennych rzeczy: leki, wodę, medytację i to, co sam dopiszesz. Bez ocen, bez punktów karnych. Odhaczasz, zauważasz, odkładasz zbroję na noc.":"A place for a few everyday things: medication, water, meditation and whatever you add yourself. No grades, no penalty points. You tick off, you notice, you take off your armour for the night.",
+"Mikrokroki na dziś":"Micro-steps for today",
+"Mikrokroki na jutro":"Micro-steps for tomorrow",
+"Możesz też z kimś porozmawiać":"You can also talk to someone",
+"Na półce":"On the shelf",
+"Na półkę":"Shelve",
+"Narysuj palcem w powietrzu kwadrat, potem koło.":"Draw a square in the air with your finger, then a circle.",
+"Następne":"Next one",
+"Nic nie pasuje do wyszukiwania.":"Nothing matches your search.",
+"Nieprawidłowy PIN.":"Wrong PIN.",
+"Nowy cel":"New goal",
+"Nowy wpis":"New entry",
+"O aplikacji":"About the app",
+"Odkładam zbroję":"Taking off my armour",
+"Ostatnie 30 dni":"Last 30 days",
+"Ostatnie 7 dni":"Last 7 days",
+"Otwórz":"Open",
+"PIN-u nie da się odzyskać. Zapamiętaj go albo zapisz w bezpiecznym miejscu.":"A PIN can’t be recovered. Remember it or write it down somewhere safe.",
+"PIN-y się różnią.":"The PINs don’t match.",
+"PIN: co najmniej 4 znaki.":"PIN: at least 4 characters.",
+"Pamiętnik":"Journal",
+"Pamiętnik jest pusty. Pierwszy wpis czeka — może być jedno zdanie.":"The journal is empty. The first entry is waiting — one sentence is enough.",
+"Patrz na koło. Oddychaj, jak Ci wygodnie — nic nie musisz wymuszać.":"Watch the circle. Breathe however feels comfortable — nothing needs forcing.",
+"Poczuj powietrze na twarzy albo na dłoniach. Jest chłodne czy ciepłe?":"Feel the air on your face or hands. Is it cool or warm?",
+"Poczuj, na czym siedzisz albo leżysz. Gdzie ciało jest podparte najmocniej?":"Feel what you’re sitting or lying on. Where is your body supported the most?",
+"Pomaga w codziennych nawykach. Nie zastępuje lekarza ani terapeuty, nie wzywa pomocy i nie monitoruje zdrowia.":"Helps with everyday habits. It doesn’t replace a doctor or therapist, doesn’t call for help and doesn’t monitor health.",
+"Pomoc całą dobę:":"Help around the clock (Poland):",
+"Popatrz na swoją dłoń. Zauważ linie i kolor skóry.":"Look at your hand. Notice the lines and the colour of your skin.",
+"Postaw stopy płasko na podłodze. Dociśnij pięty, potem palce. Jeszcze raz.":"Put your feet flat on the floor. Press your heels down, then your toes. Once more.",
+"Posłuchaj. Zauważ jeden dźwięk — dowolny. Nie musisz wiedzieć, co to jest.":"Listen. Notice one sound — any sound. You don’t need to know what it is.",
+"Powtórz PIN":"Repeat PIN",
+"Połóż dłonie na kolanach albo na udach. Poczuj ich ciężar.":"Rest your hands on your knees or thighs. Feel their weight.",
+"Przegląd":"Overview",
+"Przesuń dłonią po ubraniu. Poczuj materiał.":"Run your hand over your clothes. Feel the fabric.",
+"Przypomnienia działają tylko w aplikacji na telefonie.":"Reminders only work in the phone app.",
+"Przypomnienie":"Reminder",
+"Przywróć":"Restore",
+"Pusto.":"Empty.",
+"Raport":"Report",
+"Raport dnia":"Daily report",
+"Raport jako tekst":"Report as text",
+"Ratunek":"Grounding",
+"Reszta poczeka do jutra. Dobranoc.":"The rest can wait until tomorrow. Good night.",
+"Rozejrzyj się i zauważ, jaki kolor jest wokół Ciebie najczęściej.":"Look around and notice which colour you see most around you.",
+"Telefon Zaufania dla dorosłych":"Adult helpline (Poland)",
+"To nie jest narzędzie medyczne.":"This is not a medical tool.",
+"To nie jest ocena. To tylko obraz ostatnich tygodni.":"This isn’t a grade. It’s just a picture of the last few weeks.",
+"Tu pojawią się kroki zapisane wczoraj w raporcie. Możesz też dopisać coś teraz — im mniejszy krok, tym lepiej.":"Steps you wrote in yesterday’s report will appear here. You can also add one now — the smaller the step, the better.",
+"Twoimi słowami (opcjonalnie)":"In your own words (optional)",
+"Twoje cele":"Your goals",
+"Ustaw":"Set",
+"Ustaw PIN":"Set PIN",
+"Ustawione na":"Set for",
+"Usunąć ten wpis? Tego nie da się cofnąć (chyba że masz kopię).":"Delete this entry? This can’t be undone (unless you have a backup).",
+"Usuń":"Delete",
+"Wczytaj":"Restore",
+"Wczytaj kopię":"Restore backup",
+"Wczytaj kopię z pliku":"Restore backup from file",
+"Weź do ręki dowolny przedmiot. Poczuj, czy jest ciężki czy lekki.":"Pick up any object. Feel whether it’s heavy or light.",
+"Wieczór":"Evening",
+"Więcej":"More",
+"Wpis zapisany.":"Entry saved.",
+"Wszystko się zapisze, a aplikacja się zablokuje.":"Everything will be saved and the app will lock.",
+"Wszystko zostaje na tym telefonie i jest zaszyfrowane Twoim PIN-em. Nic nie jest wysyłane do internetu.":"Everything stays on this phone, encrypted with your PIN. Nothing is sent to the internet.",
+"Wybierz dowolny kolor i rozejrzyj się, gdzie go widzisz. Nie trzeba liczyć.":"Pick any colour and look around for where you see it. No need to count.",
+"Wybierz jeden przedmiot i popatrz na niego: jaki ma kształt, kolor, z czego jest.":"Choose one object and look at it: its shape, its colour, what it’s made of.",
+"Wyłączone.":"Off.",
+"Zablokuj":"Lock",
+"Zablokuj po wyjściu z aplikacji na dłużej niż":"Lock after leaving the app for longer than",
+"Zaciśnij mocno pięści, potem puść. Zauważ, jak dłonie robią się cięższe.":"Clench your fists tight, then let go. Notice how your hands get heavier.",
+"Zaczynamy":"Let’s start",
+"Zagrożenie życia lub zdrowia":"Danger to life or health",
+"Zamknij":"Close",
+"Zapisz":"Save",
+"Zapisz kopię":"Save backup",
+"Zatrzymaj wzrok na jednym nieruchomym miejscu. Po prostu na nie patrz.":"Rest your eyes on one still spot. Just look at it.",
+"Zauważ, jakie jest światło wokół — ciepłe czy zimne, jasne czy przygaszone.":"Notice the light around you — warm or cold, bright or dim.",
+"Zbroja odłożona.":"Armour off.",
+"Zmiana PIN-u":"Change PIN",
+"Zmiana języka zablokuje aplikację — wpisy zostają.":"Changing the language locks the app — your entries stay.",
+"Zmień":"Change",
+"Zmień PIN":"Change PIN",
+"Znajdź w pobliżu coś w kolorze, który lubisz. Popatrz na to chwilę.":"Find something nearby in a colour you like. Look at it for a moment.",
+"asystent nawyków":"habit assistant",
+"Samuraj":"Samurai",
+"— asystent nawyków":"— habit assistant",
+"bez wpisu":"no entry",
+"całą dobę, bezpłatnie":"24/7, free",
+"data":"date",
+"dziś":"today",
+"jedno zdanie, jeśli chcesz":"one sentence, if you like",
+"mały, konkretny krok":"a small, concrete step",
+"mniej o szklankę":"one glass less",
+"więcej o szklankę":"one glass more",
+"może być jedno słowo":"one word is enough",
+"na jutro":"for tomorrow",
+"następny dzień":"next day",
+"poprzedni dzień":"previous day",
+"nazwa":"name",
+"niżej":"down",
+"wyżej":"up",
+"nowy PIN":"new PIN",
+"obecny PIN":"current PIN",
+"powtórz nowy PIN":"repeat new PIN",
+"nowy mikrokrok":"new micro-step",
+"np. Leki wieczór":"e.g. Medication PM",
+"podpowiedź pod nazwą (opcjonalnie)":"hint under the name (optional)",
+"procentowo (jak woda)":"percentage (like water)",
+"procentowo":"percentage",
+"zrobione / zauważone":"done / noticed",
+"przenieś na jutro":"move to tomorrow",
+"razem z całą jego historią":"together with its whole history",
+"sposób odhaczania":"how to tick it off",
+"szukaj we wpisach":"search entries",
+"tytuł (opcjonalnie)":"title (optional)",
+"usuń":"delete",
+"wpis":"entry",
+"wyłącz":"turn off",
+"z 2 l":"of 2 l",
+"zapisane":"saved",
+"zauważone":"noticed",
+"zrobione":"done",
+"· nagłe zagrożenie:":"· emergency:",
+"— bez PIN-u":"— without a PIN",
+"— od razu":"— immediately",
+"„Zauważone” znaczy: dziś nie wyszło i to widzisz. Bez kary.":"“Noticed” means: it didn’t work out today, and you see that. No penalty.",
+"(częściowo)":"(partly)",
+" (częściowo)":" (partly)",
+"(na półce)":"(on the shelf)",
+"Brak celów na ten dzień. Dodasz je w zakładce „Cele”.":"No goals for this day. You can add them in the “Goals” tab.",
+"Chwila…":"One moment…",
+"Sprawdzam…":"Checking…",
+"Jeszcze nic odhaczonego — to też informacja.":"Nothing ticked off yet — that’s information too.",
+"Nic do odłożenia.":"Nothing to put down.",
+"Nie udało się zapisać.":"Couldn’t save.",
+"Nowe PIN-y się różnią.":"The new PINs don’t match.",
+"Obecny PIN jest nieprawidłowy.":"The current PIN is wrong.",
+"PIN zmieniony. Zrób nową kopię.":"PIN changed. Make a new backup.",
+"Ten telefon nie obsługuje szyfrowania — aplikacja nie może bezpiecznie zapisać danych.":"This phone doesn’t support encryption — the app can’t save data safely.",
+"Wpis usunięty.":"Entry deleted.",
+"Wybierz godzinę.":"Choose a time.",
+"procent od 2 litrów":"percentage of 2 litres",
+"zabrakło ":"short by ",
+"krok: ":"step: ",
+"Zapisane.":"Saved.",
+"Zapisano.":"Saved.",
+"Kopia zapisana.":"Backup saved.",
+"To nie jest plik kopii.":"This isn’t a backup file.",
+"To nie jest plik kopii Asystenta.":"This isn’t a Samurai backup file.",
+"Kopia wczytana.":"Backup restored.",
+"Raport skopiowany.":"Report copied.",
+"Przeniesione na jutro.":"Moved to tomorrow.",
+"PIN do tej kopii":"PIN for this backup",
+"PIN nie pasuje do tej kopii.":"The PIN doesn’t match this backup.",
+"Nie udało się zapisać kopii.":"Couldn’t save the backup."
+};
+const EN_RX = [[/^Kopia zapisana: Pobrane \/ Samuraj \/ (.+)$/, 'Backup saved: Downloads / Samuraj / $1'], [/^Kopia zapisana: (.+)$/, 'Backup saved: $1']];
+const tr = x => (LANG === 'en' && typeof x === 'string') ? (EN[x] !== undefined ? EN[x] : (() => { const k = x.trim(); if (EN[k] !== undefined) return x.replace(k, EN[k]); for (const [re, to] of EN_RX) if (re.test(k)) return x.replace(k, k.replace(re, to)); return x; })()) : x;
+const u = s => '<span class="u">' + esc(s) + '</span>';
+function trDom(root) {
+  if (LANG !== 'en' || !root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const n of nodes) { const p = n.parentElement; if (!p || p.closest('.u,script,style,textarea')) continue; const t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+  const els = root.querySelectorAll ? root.querySelectorAll('[placeholder],[title],[aria-label]') : [];
+  for (const e of els) for (const a of ['placeholder', 'title', 'aria-label']) if (e.hasAttribute(a)) { const t = tr(e.getAttribute(a)); if (t !== e.getAttribute(a)) e.setAttribute(a, t); }
+}
+function zmienJezyk(l) { try { localStorage.setItem('samuraj_lang', l); } catch (e) {} Promise.resolve(typeof saveNow === 'function' ? saveNow() : 0).finally(() => location.replace(location.pathname)); }
+if (LANG === 'en') { document.title = 'Samurai: Armour Off'; document.querySelector('#intro h1').textContent = 'Samurai: Armour Off'; }
+/* ================= narzędzia ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const DOWS = LANG === 'en' ? ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'so'];
+const MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+const DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+const DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const niceDate = s => { const d = parseYmd(s); return LANG === 'en' ? `${DAYS_EN[d.getDay()]}, ${MONTHS_EN[d.getMonth()]} ${d.getDate()}` : `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+const shortDate = s => { const d = parseYmd(s); return `${d.getDate()}.${pad(d.getMonth() + 1)}`; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+let toastT = null;
+function toast(msg, ms = 2500) { const t = $('#toast'); t.textContent = tr(msg); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+const BRIDGE = window.AndroidBridge || null;
+
+/* ================= szyfrowanie ================= */
+const ITER = 150000;
+const enc = new TextEncoder(), dec = new TextDecoder();
+function b64(buf) { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(s) { const bin = atob(s); const b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
+async function deriveKey(pw, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encStr(key, str) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(str)); return { iv: b64(iv), ct: b64(ct) }; }
+async function decStr(key, o) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.iv) }, key, unb64(o.ct)); return dec.decode(pt); }
+
+/* ================= magazyn (pamięć telefonu) ================= */
+const LS = {
+  get: k => { try { const v = localStorage.getItem('an_' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+  set: (k, v) => localStorage.setItem('an_' + k, JSON.stringify(v)),
+  del: k => localStorage.removeItem('an_' + k)
+};
+
+/* ================= stan ================= */
+let KEY = null, META = null, S = null, VIEW = 'dzis', CUR = today();
+function defaultData() {
+  const t = today();
+  const g = (name, type, hint) => ({ id: uid(), name, type, hint: hint || '', created: t, shelved: null });
+  return {
+    v: 1,
+    goals: LANG === 'en' ? [g('Medication', 'check', 'add a second time in “Goals” if you take it twice a day'), g('Water', 'percent', '1 glass = 250 ml, goal: 2 l'), g('Meditation', 'check', 'even a few minutes')] : [g('Leki', 'check', 'dopisz w „Cele” drugą porę, jeśli bierzesz dwa razy'), g('Woda', 'percent', '1 szklanka = 250 ml, cel: 2 l'), g('Medytacja', 'check', 'nawet kilka minut')],
+    days: {}, entries: [],
+    settings: { autolock: 5, remind: '' }
+  };
+}
+const WATER_L = 2, GLASS = 12.5; // 2 litry = 100%, szklanka 250 ml = 12,5%
+const isWater = g => g.type === 'percent' && /^(woda|water)/i.test(g.name.trim());
+const litry = p => { const l = Math.round((Number(p) || 0) / 100 * WATER_L * 100) / 100; return (LANG === 'en' ? String(l) : String(l).replace('.', ',')) + ' l'; };
+const hintOf = g => isWater(g) && (!g.hint || g.hint === 'procent od 2 litrów') ? tr('1 szklanka = 250 ml, cel: 2 l') : g.hint;
+function dayData(d) { const x = S.days[d] || (S.days[d] = { vals: {}, notes: {}, armor: '' }); x.vals = x.vals || {}; x.steps = x.steps || []; return x; }
+function goalsForDay(d) { return S.goals.filter(g => g.created <= d && (!g.shelved || g.shelved > d)); }
+
+let saveT = null, saving = Promise.resolve();
+function setStatus(s) { const e = $('#savestate'); if (e) e.textContent = s; }
+function scheduleSave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); }
+function saveNow() {
+  clearTimeout(saveT); saveT = null;
+  if (!KEY || !S) return saving;
+  const snap = JSON.stringify(S), key = KEY;
+  saving = saving.then(async () => { LS.set('main', await encStr(key, snap)); setStatus(tr('zapisane')); setTimeout(() => setStatus(''), 1500); })
+    .catch(e => { console.error(e); toast('Nie udało się zapisać.', 4000); });
+  return saving;
+}
+
+/* ================= start, PIN, blokada ================= */
+function show(id) { for (const s of ['intro', 'lock', 'app']) $('#' + s).hidden = s !== id; }
+function start() {
+  if (!(window.crypto && crypto.subtle)) { show('lock'); $('#lockform').innerHTML = '<p class="status">' + tr('Ten telefon nie obsługuje szyfrowania — aplikacja nie może bezpiecznie zapisać danych.') + '</p>'; return; }
+  META = LS.get('meta');
+  if (!META) { show('intro'); return; }
+  showLock();
+}
+function showLock(msg) {
+  show('lock'); closeModal();
+  const f = $('#lockform');
+  setTimeout(() => trDom(f), 0);
+  if (!META) {
+    f.innerHTML = `<h1>Ustaw PIN</h1>
+      <p class="muted">Co najmniej 4 cyfry. Chroni Twoje wpisy.</p>
+      <label class="f"><span>PIN</span><input type="password" id="p1" inputmode="numeric" autocomplete="new-password"></label>
+      <label class="f"><span>Powtórz PIN</span><input type="password" id="p2" inputmode="numeric" autocomplete="new-password"></label>
+      <p class="note-box small">PIN-u nie da się odzyskać. Zapamiętaj go albo zapisz w bezpiecznym miejscu.</p>
+      <div class="status" id="lstatus">${esc(msg || '')}</div>
+      <button class="primary" data-act="setup">Zaczynamy</button>
+      <button class="link" data-act="restore">Mam kopię — wczytaj z pliku</button>
+      <button class="sosbig" data-act="sosopen">Ratunek <small>— bez PIN-u</small></button>`;
+  } else {
+    f.innerHTML = `<label class="f"><span>PIN</span><input type="password" id="p1" inputmode="numeric" autocomplete="current-password"></label>
+      <div class="status" id="lstatus">${esc(msg || '')}</div>
+      <button class="primary" data-act="unlock">Otwórz</button>
+      <button class="sosbig" data-act="sosopen">Ratunek <small>— bez PIN-u</small></button>
+      <button class="link" data-act="restore">Wczytaj kopię z pliku</button>`;
+  }
+}
+const lstatus = m => { const e = $('#lstatus'); if (e) e.textContent = tr(m); };
+async function doSetup() {
+  const p1 = $('#p1').value, p2 = $('#p2').value;
+  if (p1.length < 4) return lstatus('PIN: co najmniej 4 znaki.');
+  if (p1 !== p2) return lstatus('PIN-y się różnią.');
+  lstatus('Chwila…');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  KEY = await deriveKey(p1, salt, ITER);
+  META = { salt: b64(salt), iter: ITER, check: await encStr(KEY, 'asystent-ok') };
+  LS.set('meta', META);
+  S = defaultData();
+  await saveNow();
+  enterApp();
+}
+async function doUnlock() {
+  const pw = $('#p1').value; if (!pw) return;
+  lstatus('Sprawdzam…');
+  try {
+    const key = await deriveKey(pw, unb64(META.salt), META.iter);
+    await decStr(key, META.check);
+    const main = LS.get('main');
+    S = main ? JSON.parse(await decStr(key, main)) : defaultData();
+    S.settings = Object.assign({ autolock: 5, remind: '' }, S.settings || {}); S.entries = S.entries || [];
+    KEY = key; enterApp();
+  } catch (e) { lstatus('Nieprawidłowy PIN.'); $('#p1').value = ''; $('#p1').focus(); }
+}
+async function lock(msg) { await saveNow(); KEY = null; S = null; showLock(msg); }
+function enterApp() { show('app'); CUR = today(); VIEW = 'dzis'; render(); }
+
+/* ================= widoki ================= */
+const VIEWS = {};
+function render() {
+  document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('on', b.dataset.v === VIEW));
+  $('#view').innerHTML = VIEWS[VIEW](); trDom($('#view'));
+  window.scrollTo(0, 0);
+}
+function dateNav(d) {
+  return `<div class="datenav">
+    <button data-act="day" data-n="-1" aria-label="poprzedni dzień">‹</button>
+    <div style="text-align:center"><strong>${niceDate(d)}</strong>${d === today() ? '<span class="pill">dziś</span>' : '<br><button class="link" data-act="today">wróć do dziś</button>'}</div>
+    <button data-act="day" data-n="1" ${d >= today() ? 'disabled' : ''} aria-label="następny dzień">›</button>
+  </div>`;
+}
+VIEWS.dzis = () => {
+  const d = CUR, dd = S.days[d] || {}, vals = dd.vals || {}, notes = dd.notes || {};
+  const gs = goalsForDay(d);
+  let h = dateNav(d) + `<section class="card">`;
+  if (!gs.length) h += `<p class="muted">Brak celów na ten dzień. Dodasz je w zakładce „Cele”.</p>`;
+  for (const g of gs) {
+    const v = vals[g.id];
+    const hint = hintOf(g);
+    const name = `<div class="gname">${u(g.name)}${hint ? `<small>${u(hint)}</small>` : ''}</div>`;
+    if (isWater(g)) {
+      const n = Number(v) || 0;
+      h += `<div class="goal">${name}<div class="pct water">
+        <button data-act="pct" data-g="${g.id}" data-n="${-GLASS}" aria-label="mniej o szklankę">− szklanka</button>
+        <div class="val">${v == null ? '—' : litry(n)}<small>z ${WATER_L} l</small></div>
+        <button data-act="pct" data-g="${g.id}" data-n="${GLASS}" aria-label="więcej o szklankę">+ szklanka</button></div>
+        <div class="bar" style="margin-top:.5em"><i style="width:${Math.min(n, 100)}%"></i></div></div>`;
+    } else if (g.type === 'percent') {
+      const n = Number(v) || 0;
+      h += `<div class="goal">${name}<div class="pct">
+        <button data-act="pct" data-g="${g.id}" data-n="-10" aria-label="mniej">−</button>
+        <div class="val">${v == null ? '—' : n + '%'}</div>
+        <button data-act="pct" data-g="${g.id}" data-n="10" aria-label="więcej">+</button></div>
+        <div class="bar" style="margin-top:.5em"><i style="width:${Math.min(n, 100)}%"></i></div></div>`;
+    } else {
+      h += `<div class="goal">${name}<div class="tri">
+        <button class="${v === 'done' ? 'on done' : ''}" data-act="set" data-g="${g.id}" data-val="done">zrobione</button>
+        <button class="${v === 'noticed' ? 'on noticed' : ''}" data-act="set" data-g="${g.id}" data-val="noticed">zauważone</button></div>
+        ${v === 'noticed' ? `<input class="note" placeholder="jedno zdanie, jeśli chcesz" value="${esc(notes[g.id] || '')}" data-inp="note" data-g="${g.id}">` : ''}</div>`;
+    }
+  }
+  h += `<p class="muted small" style="margin:.8em 0 0">„Zauważone” znaczy: dziś nie wyszło i to widzisz. Bez kary.</p></section>`;
+  const steps = dd.steps || [];
+  h += `<section class="card"><h2>Mikrokroki na dziś</h2>
+    ${steps.length ? '' : '<p class="muted small">Tu pojawią się kroki zapisane wczoraj w raporcie. Możesz też dopisać coś teraz — im mniejszy krok, tym lepiej.</p>'}
+    <ul class="steps">${steps.map((st, i) => `<li class="${st.done ? 'done' : ''}">
+      <label><input type="checkbox" ${st.done ? 'checked' : ''} data-act="stepdone" data-d="${d}" data-i="${i}"><span>${u(st.text)}</span></label>
+      <div class="sacts">${!st.done && d === today() ? `<button class="link" data-act="stepcarry" data-d="${d}" data-i="${i}">na jutro</button>` : ''}<button class="x" data-act="stepdel" data-d="${d}" data-i="${i}" aria-label="usuń">×</button></div></li>`).join('')}</ul>
+    <div class="row"><input id="newstep" placeholder="nowy mikrokrok"><button data-act="stepadd" data-d="${d}">Dodaj</button></div></section>`;
+  return h;
+};
+
+VIEWS.przeglad = () => {
+  const t = today();
+  const days7 = [...Array(7)].map((_, i) => addDays(t, i - 6));
+  const days30 = [...Array(30)].map((_, i) => addDays(t, i - 29));
+  const activeIn = days => S.goals.filter(g => days.some(d => goalsForDay(d).includes(g)));
+  const gname = g => u(g.name) + (g.shelved ? ' <small class="muted">(na półce)</small>' : '');
+  const val = (g, d) => S.days[d] && S.days[d].vals ? S.days[d].vals[g.id] : undefined;
+  const cell = (g, d) => {
+    if (!goalsForDay(d).includes(g)) return '<td class="na"></td>';
+    const v = val(g, d);
+    if (g.type === 'percent') {
+      if (v == null || v === '') return '<td><span class="dot empty"></span></td>';
+      const n = Number(v) || 0;
+      return `<td><span class="mini"><i style="width:${Math.min(n, 100)}%"></i></span><small>${isWater(g) ? litry(n).replace(' l', '') : n}</small></td>`;
+    }
+    if (v === 'done') return '<td><span class="dot full"></span></td>';
+    if (v === 'noticed') return '<td><span class="dot ring"></span></td>';
+    return '<td><span class="dot empty"></span></td>';
+  };
+  let h = `<section class="card"><h2>Ostatnie 7 dni</h2><table class="grid"><thead><tr><th></th>${days7.map(d => `<th>${DOWS[parseYmd(d).getDay()]}<br>${shortDate(d)}</th>`).join('')}</tr></thead><tbody>`;
+  for (const g of activeIn(days7)) h += `<tr><td>${gname(g)}</td>${days7.map(d => cell(g, d)).join('')}</tr>`;
+  h += `</tbody></table><div class="legend"><span><span class="dot full"></span> zrobione</span><span><span class="dot ring"></span> zauważone</span><span><span class="dot empty"></span> bez wpisu</span></div></section>`;
+  h += `<section class="card"><h2>Ostatnie 30 dni</h2>`;
+  for (const g of activeIn(days30)) {
+    let n = 0, done = 0, noticed = 0;
+    for (const d of days30) {
+      if (!goalsForDay(d).includes(g)) continue;
+      n++; const v = val(g, d);
+      if (g.type === 'percent') { if (v != null && v !== '' && Number(v) > 0) done++; }
+      else if (v === 'done') done++; else if (v === 'noticed') noticed++;
+    }
+    if (!n) continue;
+    const p = Math.round(done / n * 100);
+    const opis = LANG === 'en' ? (g.type === 'percent' ? `days with an entry: ${done} of ${n}` : `done: ${done} of ${n}${noticed ? ` · noticed: ${noticed}` : ''}`) : (g.type === 'percent' ? `dni z wpisem: ${done} z ${n}` : `zrobione: ${done} z ${n}${noticed ? ` · zauważone: ${noticed}` : ''}`);
+    h += `<div class="gstat"><div class="row between"><span>${gname(g)}</span><span class="muted small">${opis}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`;
+  }
+  h += `<p class="muted small" style="margin:.6em 0 0">To nie jest ocena. To tylko obraz ostatnich tygodni.</p></section>`;
+  return h;
+};
+
+/* ---- raport dnia (jak w Strażniku) ---- */
+function reportParts(d) {
+  const dd = S.days[d] || {}, vals = dd.vals || {}, notes = dd.notes || {};
+  const good = [], bad = [];
+  for (const g of goalsForDay(d)) {
+    const v = vals[g.id];
+    if (g.type === 'percent') {
+      const n = Number(v) || 0, opis = isWater(g) ? litry(n) : n + '%';
+      if (v == null || v === '') bad.push({ t: g.name, s: tr('bez wpisu') });
+      else if (n >= 100) good.push({ t: g.name, s: opis });
+      else if (n > 0) { good.push({ t: g.name, s: opis + tr(' (częściowo)') }); bad.push({ t: g.name, s: isWater(g) ? tr('zabrakło ') + litry(100 - n) : tr('zabrakło ') + (100 - n) + '%' }); }
+      else bad.push({ t: g.name, s: isWater(g) ? '0 l' : '0%' });
+    } else {
+      if (v === 'done') good.push({ t: g.name, s: '' });
+      else if (v === 'noticed') bad.push({ t: g.name, s: notes[g.id] || tr('zauważone') });
+      else bad.push({ t: g.name, s: tr('bez wpisu') });
+    }
+  }
+  (dd.steps || []).forEach((st, i) => { if (st.done) good.push({ t: tr('krok: ') + st.text, s: '' }); else bad.push({ t: tr('krok: ') + st.text, s: '', step: i }); });
+  return { good, bad, dd };
+}
+const rli = (x, d) => `<li>${u(x.t)}${x.s ? ` <span class="muted">— ${u(x.s)}</span>` : ''}${x.step != null && d === today() ? ` <button class="link" data-act="stepcarry" data-d="${d}" data-i="${x.step}">przenieś na jutro</button>` : ''}</li>`;
+VIEWS.raport = () => {
+  const d = CUR, nx = addDays(d, 1);
+  const { good, bad, dd } = reportParts(d);
+  const nsteps = (S.days[nx] && S.days[nx].steps) || [];
+  return dateNav(d) + `<section class="card"><h2>Raport dnia</h2>
+    <h3>Co poszło dobrze</h3>
+    ${good.length ? `<ul class="rlist">${good.map(x => rli(x, d)).join('')}</ul>` : '<p class="muted">Jeszcze nic odhaczonego — to też informacja.</p>'}
+    <textarea rows="3" placeholder="Twoimi słowami (opcjonalnie)" data-inp="rtext" data-f="good">${esc(dd.good || '')}</textarea>
+  </section>
+  <section class="card"><h3>Co poszło źle — odkładam</h3>
+    ${bad.length ? `<ul class="rlist">${bad.map(x => rli(x, d)).join('')}</ul>` : '<p class="muted">Nic do odłożenia.</p>'}
+    <textarea rows="3" placeholder="Co odkładasz i dlaczego (opcjonalnie)" data-inp="rtext" data-f="bad">${esc(dd.bad || '')}</textarea>
+  </section>
+  <section class="card"><h3>Mikrokroki na jutro <span class="muted small">(${niceDate(nx)})</span></h3>
+    <ul class="steps">${nsteps.map((st, i) => `<li>${u(st.text)}<button class="x" data-act="stepdel" data-d="${nx}" data-i="${i}" aria-label="usuń">×</button></li>`).join('')}</ul>
+    <div class="row"><input id="newstep" placeholder="mały, konkretny krok"><button data-act="stepadd" data-d="${nx}">Dodaj</button></div>
+  </section>
+  <button style="width:100%" data-act="copyreport">Kopiuj raport jako tekst</button>`;
+};
+function reportText(d) {
+  const { good, bad, dd } = reportParts(d);
+  const nx = addDays(d, 1), ns = (S.days[nx] && S.days[nx].steps) || [];
+  const f = x => '- ' + x.t + (x.s ? ' — ' + x.s : '');
+  let t = `${tr('Raport')} — ${niceDate(d)}\n\n${tr('Co poszło dobrze')}:\n${good.map(f).join('\n') || '-'}\n`;
+  if (dd.good) t += dd.good + '\n';
+  t += `\n${tr('Co poszło źle — odkładam')}:\n${bad.map(f).join('\n') || '-'}\n`;
+  if (dd.bad) t += dd.bad + '\n';
+  t += `\n${tr('Mikrokroki na jutro')}:\n${ns.map(x => '- ' + x.text).join('\n') || '-'}\n`;
+  return t;
+}
+
+let JQ = '';
+function allEntries() {
+  const wiecz = Object.entries(S.days).filter(([, d]) => d.armor && d.armor.trim())
+    .map(([date, d]) => ({ id: 'w:' + date, date, title: '', text: d.armor, ts: 0, kind: 'armor' }));
+  return (S.entries || []).concat(wiecz);
+}
+function entryListHtml() {
+  const q = JQ.trim().toLowerCase();
+  const list = allEntries().filter(e => !q || ((e.title || '') + ' ' + e.text).toLowerCase().includes(q))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+  if (!list.length) return `<p class="muted">${q ? 'Nic nie pasuje do wyszukiwania.' : 'Pamiętnik jest pusty. Pierwszy wpis czeka — może być jedno zdanie.'}</p>`;
+  return list.map(e => `<button class="entry" data-act="entryopen" data-id="${e.id}">
+    <div class="ed">${niceDate(e.date)}${e.kind === 'armor' ? ' <span class="tag">Wieczór</span>' : ''}</div>${e.title ? `<div class="et">${u(e.title)}</div>` : ''}<div class="ep">${u(e.text)}</div></button>`).join('');
+}
+VIEWS.pamietnik = () => `<div class="row" style="margin-bottom:.8em"><button class="primary" style="flex:1" data-act="entrynew">Nowy wpis</button></div>
+  <input type="search" placeholder="szukaj we wpisach" value="${esc(JQ)}" data-inp="search" style="margin-bottom:.9em">
+  <div id="elist">${entryListHtml()}</div>`;
+function entryEditor(id) {
+  if (id && id.startsWith('w:')) {
+    const date = id.slice(2), dd = S.days[date] || {};
+    showModal(`<h2>Notatka z wieczoru</h2><p class="muted small">${niceDate(date)}</p>
+      <label class="f"><span>co zostawiasz</span><textarea id="edText">${esc(dd.armor || '')}</textarea></label>
+      <div class="mfoot"><button data-act="modalclose">Anuluj</button><button class="primary" data-act="entrysave" data-id="${id}">Zapisz</button></div>`);
+    return;
+  }
+  const e = id ? S.entries.find(x => x.id === id) : { date: today(), title: '', text: '' };
+  showModal(`<h2>${id ? 'Edycja wpisu' : 'Nowy wpis'}</h2>
+    <label class="f"><span>data</span><input type="date" id="edDate" value="${esc(e.date)}" max="${today()}"></label>
+    <label class="f"><span>tytuł (opcjonalnie)</span><input id="edTitle" value="${esc(e.title || '')}"></label>
+    <label class="f"><span>wpis</span><textarea id="edText">${esc(e.text)}</textarea></label>
+    <div class="mfoot"><button data-act="modalclose">Anuluj</button><button class="primary" data-act="entrysave" data-id="${id || ''}">Zapisz</button></div>`);
+  if (!id) setTimeout(() => { const t = $('#edText'); if (t) t.focus(); }, 80);
+}
+function entryView(id) {
+  const e = allEntries().find(x => x.id === id); if (!e) return;
+  showModal(`<p class="muted small" style="margin:0">${niceDate(e.date)}${e.kind === 'armor' ? ' · odłożona zbroja' : ''}</p>${e.title ? `<h2 style="margin:.2em 0">${u(e.title)}</h2>` : ''}
+    <div class="entrytext">${u(e.text)}</div>
+    <div class="mfoot"><button data-act="entrydel" data-id="${e.id}">Usuń</button><button data-act="modalclose">Zamknij</button><button class="primary" data-act="entryedit" data-id="${e.id}">Edytuj</button></div>`);
+}
+
+VIEWS.wieczor = () => {
+  const d = today(), dd = S.days[d] || {};
+  return `<section class="evening"><h2>Odkładam zbroję</h2>
+    <p class="muted" style="text-align:center">${niceDate(d)}</p>
+    <p style="text-align:center">Co zostawiasz tutaj, zanim pójdziesz spać?</p>
+    <textarea class="armorbg" data-inp="armor" placeholder="może być jedno słowo" style="background-image:linear-gradient(rgba(251,247,239,.8),rgba(251,247,239,.8)),url('img/zbroja.jpg')">${esc(dd.armor || '')}</textarea>
+    <button class="primary" data-act="armoroff">Odkładam zbroję</button>
+    <p class="muted small" style="text-align:center">Wszystko się zapisze, a aplikacja się zablokuje.</p></section>`;
+};
+
+VIEWS.cele = () => {
+  const act = S.goals.filter(g => !g.shelved), shelf = S.goals.filter(g => g.shelved);
+  const typ = g => tr(g.type === 'percent' ? 'procentowo' : 'zrobione / zauważone');
+  const row = (g, i, arr) => `<div class="goalrow ${g.shelved ? 'shelf' : ''}">
+    <div class="gname">${u(g.name)} <small>${typ(g)}${g.hint ? ' · ' + u(g.hint) : ''}</small></div>
+    ${g.shelved ? '' : `<button data-act="goalmove" data-id="${g.id}" data-n="-1" ${i === 0 ? 'disabled' : ''} aria-label="wyżej">↑</button><button data-act="goalmove" data-id="${g.id}" data-n="1" ${i === arr.length - 1 ? 'disabled' : ''} aria-label="niżej">↓</button>`}
+    <button data-act="goaledit" data-id="${g.id}">Edytuj</button>
+    ${g.shelved ? `<button data-act="goalunshelf" data-id="${g.id}">Przywróć</button>` : `<button data-act="goalshelf" data-id="${g.id}">Na półkę</button>`}
+    <button data-act="goaldel" data-id="${g.id}">Usuń</button></div>`;
+  return `<section class="card"><h2>Twoje cele</h2>${act.length ? act.map(row).join('') : '<p class="muted">Brak aktywnych celów.</p>'}
+    <button class="primary" style="width:100%;margin-top:1em" data-act="goaladd">Dodaj cel</button>
+    <p class="muted small">Bierzesz leki rano i wieczorem? Dodaj dwa cele, np. „Leki rano” i „Leki wieczór”.</p></section>
+    <section class="card"><h2>Na półce</h2><p class="muted small">Cele odłożone na później. Nie ma ich na codziennej liście, ale historia zostaje.</p>${shelf.length ? shelf.map(row).join('') : '<p class="muted">Pusto.</p>'}</section>`;
+};
+
+VIEWS.wiecej = () => {
+  const r = S.settings.remind || '';
+  return `<section class="card"><h2>Przypomnienie</h2>
+      <p class="muted small">Jedno łagodne powiadomienie dziennie o wybranej godzinie.</p>
+      <div class="row"><input type="time" id="remindAt" value="${esc(r)}" style="flex:1"><button data-act="remindsave">Ustaw</button></div>
+      ${r ? `<p class="small">Ustawione na <strong>${esc(r)}</strong>. <button class="link" data-act="remindoff">wyłącz</button></p>` : '<p class="small muted">Wyłączone.</p>'}
+    </section>
+    <section class="card"><h2>Blokada</h2>
+      <label class="f"><span>Zablokuj po wyjściu z aplikacji na dłużej niż</span>
+      <select data-inp="autolock">${[[1, '1 minuta'], [5, '5 minut'], [15, '15 minut'], [60, '1 godzina'], [0, 'nigdy']].map(([v, l]) => `<option value="${v}" ${S.settings.autolock == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <button data-act="pinchange">Zmień PIN</button>
+    </section>
+    <section class="card"><h2>Kopia</h2>
+      <p class="muted small">Kopia to zaszyfrowany plik. Przyda się przy zmianie telefonu. Otworzysz ją tylko swoim PIN-em.</p>
+      <div class="row"><button data-act="backup">Zapisz kopię</button><button data-act="restore">Wczytaj kopię</button></div>
+    </section>
+    <section class="card"><h2>Język / Language</h2><div class="row"><button class="${LANG === 'pl' ? 'primary' : ''}" data-act="lang" data-l="pl">Polski</button><button class="${LANG === 'en' ? 'primary' : ''}" data-act="lang" data-l="en">English</button></div><p class="muted small">Zmiana języka zablokuje aplikację — wpisy zostają.</p></section>
+    <section class="card"><h2>O aplikacji</h2>
+      <p class="small"><strong>Samuraj</strong> — asystent nawyków<br><span class="muted">Aleksandra Stelmach · przy użyciu Claude Opus 5.5</span><br><span class="muted">© 2026 Aleksandra Stelmach · AlexGreen-Art</span></p>
+      <p class="note-box small"><strong>To nie jest narzędzie medyczne.</strong> Pomaga w codziennych nawykach. Nie zastępuje lekarza ani terapeuty, nie wzywa pomocy i nie monitoruje zdrowia.</p>
+      <p class="small">Dane są tylko na tym telefonie, zaszyfrowane PIN-em. Nic nie jest wysyłane do internetu.</p>
+      ${LANG === 'en' ? '' : '<p class="small">Pomoc całą dobę: <a href="tel:116123">116 123</a> · <a href="tel:800702222">800 70 2222</a> · nagłe zagrożenie: <a href="tel:112">112</a></p>'}
+    </section>`;
+};
+
+/* ================= modale ================= */
+function showModal(html) { $('#mbox').innerHTML = html; trDom($('#mbox')); $('#modal').hidden = false; }
+function closeModal() { $('#modal').hidden = true; $('#mbox').innerHTML = ''; }
+function confirmBox(text, ok = 'Tak') {
+  return new Promise(res => {
+    showModal(`<p>${text}</p><div class="mfoot"><button id="cbNo">Anuluj</button><button class="primary" id="cbYes">${ok}</button></div>`);
+    $('#cbNo').onclick = () => { closeModal(); res(false); };
+    $('#cbYes').onclick = () => { closeModal(); res(true); };
+  });
+}
+function goalEditor(id) {
+  const g = id ? S.goals.find(x => x.id === id) : { name: '', type: 'check', hint: '' };
+  showModal(`<h2>${id ? 'Edycja celu' : 'Nowy cel'}</h2>
+    <label class="f"><span>nazwa</span><input id="gName" value="${esc(g.name)}" placeholder="np. Leki wieczór"></label>
+    <label class="f"><span>sposób odhaczania</span><select id="gType">
+      <option value="check" ${g.type === 'check' ? 'selected' : ''}>zrobione / zauważone</option>
+      <option value="percent" ${g.type === 'percent' ? 'selected' : ''}>procentowo (jak woda)</option></select></label>
+    <label class="f"><span>podpowiedź pod nazwą (opcjonalnie)</span><input id="gHint" value="${esc(g.hint)}"></label>
+    <div class="mfoot"><button data-act="modalclose">Anuluj</button><button class="primary" data-act="goalsave" data-id="${id || ''}">Zapisz</button></div>`);
+}
+
+/* ================= kopia ================= */
+async function backupJson() {
+  await saveNow();
+  return JSON.stringify({ format: 'asystent-kopia', v: 1, created: new Date().toISOString(), meta: META, main: LS.get('main') });
+}
+function saveFile(name, text) {
+  if (BRIDGE && BRIDGE.saveFile) { const r = BRIDGE.saveFile(name, text); toast(r || 'Zapisano.', 4000); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000); toast('Kopia zapisana.');
+}
+async function importBackup(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast('To nie jest plik kopii.'); return; }
+  if (!data || data.format !== 'asystent-kopia' || !data.meta || !data.main) { toast('To nie jest plik kopii Asystenta.'); return; }
+  if (KEY && !(await confirmBox(LANG === 'en' ? 'Restoring the backup <strong>will replace</strong> your current entries. Continue?' : 'Wczytanie kopii <strong>zastąpi</strong> obecne wpisy. Kontynuować?', 'Wczytaj'))) return;
+  showModal(`<h2>PIN do tej kopii</h2><label class="f"><input type="password" id="rpin" inputmode="numeric"></label>
+    <div class="status" id="rstatus"></div><div class="mfoot"><button data-act="modalclose">Anuluj</button><button class="primary" id="rgo">Wczytaj</button></div>`);
+  $('#rgo').onclick = async () => {
+    try {
+      const key = await deriveKey($('#rpin').value, unb64(data.meta.salt), data.meta.iter);
+      await decStr(key, data.meta.check);
+      const main = JSON.parse(await decStr(key, data.main));
+      LS.set('meta', data.meta); LS.set('main', data.main);
+      META = data.meta; KEY = key; S = main; S.settings = Object.assign({ autolock: 5, remind: '' }, S.settings || {}); S.entries = S.entries || [];
+      closeModal(); enterApp(); toast('Kopia wczytana.');
+      if (BRIDGE && BRIDGE.setReminder) BRIDGE.setReminder(S.settings.remind || '');
+    } catch (e) { $('#rstatus').textContent = tr('PIN nie pasuje do tej kopii.'); }
+  };
+}
+function pinDialog() {
+  showModal(`<h2>Zmiana PIN-u</h2>
+    <label class="f"><span>obecny PIN</span><input type="password" id="pwold" inputmode="numeric"></label>
+    <label class="f"><span>nowy PIN</span><input type="password" id="pwn1" inputmode="numeric"></label>
+    <label class="f"><span>powtórz nowy PIN</span><input type="password" id="pwn2" inputmode="numeric"></label>
+    <div class="status" id="pwst"></div>
+    <div class="mfoot"><button data-act="modalclose">Anuluj</button><button class="primary" id="pwgo">Zmień</button></div>`);
+  $('#pwgo').onclick = async () => {
+    const st = m => $('#pwst').textContent = tr(m);
+    const o = $('#pwold').value, n1 = $('#pwn1').value, n2 = $('#pwn2').value;
+    if (n1.length < 4) return st('Nowy PIN: co najmniej 4 znaki.');
+    if (n1 !== n2) return st('Nowe PIN-y się różnią.');
+    try { const k = await deriveKey(o, unb64(META.salt), META.iter); await decStr(k, META.check); } catch (e) { return st('Obecny PIN jest nieprawidłowy.'); }
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    KEY = await deriveKey(n1, salt, ITER);
+    META = { salt: b64(salt), iter: ITER, check: await encStr(KEY, 'asystent-ok') };
+    LS.set('meta', META); await saveNow(); closeModal(); toast('PIN zmieniony. Zrób nową kopię.', 3500);
+  };
+}
+
+/* ================= ratunek ================= */
+const SOS_CARDS = [
+  'Znajdź w pobliżu coś w kolorze, który lubisz. Popatrz na to chwilę.',
+  'Rozejrzyj się i zauważ, jaki kolor jest wokół Ciebie najczęściej.',
+  'Wybierz jeden przedmiot i popatrz na niego: jaki ma kształt, kolor, z czego jest.',
+  'Posłuchaj. Zauważ jeden dźwięk — dowolny. Nie musisz wiedzieć, co to jest.',
+  'Dotknij czegoś obok siebie. Jest gładkie czy szorstkie? Chłodne czy ciepłe?',
+  'Przesuń dłonią po ubraniu. Poczuj materiał.',
+  'Poczuj, na czym siedzisz albo leżysz. Gdzie ciało jest podparte najmocniej?',
+  'Postaw stopy płasko na podłodze. Dociśnij pięty, potem palce. Jeszcze raz.',
+  'Zaciśnij mocno pięści, potem puść. Zauważ, jak dłonie robią się cięższe.',
+  'Zauważ, jakie jest światło wokół — ciepłe czy zimne, jasne czy przygaszone.',
+  'Popatrz na swoją dłoń. Zauważ linie i kolor skóry.',
+  'Weź do ręki dowolny przedmiot. Poczuj, czy jest ciężki czy lekki.',
+  'Poczuj powietrze na twarzy albo na dłoniach. Jest chłodne czy ciepłe?',
+  'Zatrzymaj wzrok na jednym nieruchomym miejscu. Po prostu na nie patrz.',
+  'Wybierz dowolny kolor i rozejrzyj się, gdzie go widzisz. Nie trzeba liczyć.',
+  'Narysuj palcem w powietrzu kwadrat, potem koło.',
+  'Połóż dłonie na kolanach albo na udach. Poczuj ich ciężar.'
+];
+let SOS_ORDER = [], SOS_I = 0;
+function sosShuffle() { SOS_ORDER = SOS_CARDS.map((_, i) => i).sort(() => Math.random() - .5); SOS_I = 0; }
+function sosShow() { if (SOS_I >= SOS_ORDER.length) sosShuffle(); $('#sostext').textContent = tr(SOS_CARDS[SOS_ORDER[SOS_I++]]); }
+
+/* ================= akcje ================= */
+const ACT = {
+  introok: () => showLock(),
+  lang: el => { if (el.dataset.l !== LANG) zmienJezyk(el.dataset.l); },
+  setup: doSetup, unlock: doUnlock, lock: () => lock(),
+  restore: () => $('#fileRestore').click(),
+  sosopen: () => { if (!SOS_ORDER.length) sosShuffle(); sosShow(); $('#rescue').hidden = false; },
+  sosnext: () => sosShow(),
+  sosclose: () => { $('#rescue').hidden = true; },
+  tab: el => { VIEW = el.dataset.v; if (VIEW === 'wieczor') CUR = today(); render(); },
+  day: el => { const n = addDays(CUR, +el.dataset.n); if (n <= today()) { CUR = n; render(); } },
+  today: () => { CUR = today(); render(); },
+  set: el => { const dd = dayData(CUR), g = el.dataset.g, v = el.dataset.val; if (dd.vals[g] === v) delete dd.vals[g]; else dd.vals[g] = v; scheduleSave(); render(); },
+  pct: el => { const dd = dayData(CUR), g = el.dataset.g; const cur = Number(dd.vals[g]) || 0; dd.vals[g] = Math.max(0, Math.min(200, Math.round((cur + (+el.dataset.n)) * 10) / 10)); scheduleSave(); render(); },
+  armoroff: async () => {
+    await saveNow();
+    const f = document.createElement('div'); f.id = 'farewell'; f.innerHTML = '<div><p>Zbroja odłożona.</p><p style="font-size:.8em;opacity:.8">Reszta poczeka do jutra. Dobranoc.</p></div>'; trDom(f);
+    document.body.appendChild(f); requestAnimationFrame(() => f.classList.add('show'));
+    setTimeout(async () => { await lock(); setTimeout(() => f.remove(), 2000); }, 2800);
+  },
+  modalclose: () => closeModal(),
+  copyreport: async () => {
+    const t = reportText(CUR);
+    try { await navigator.clipboard.writeText(t); toast('Raport skopiowany.'); }
+    catch (e) { showModal(`<h3>Raport jako tekst</h3><textarea rows="14" id="rt">${esc(t)}</textarea><div class="mfoot"><button data-act="modalclose">Zamknij</button></div>`); $('#rt').select(); }
+  },
+  stepadd: el => {
+    const inp = $('#newstep'); const t = inp.value.trim(); if (!t) { inp.focus(); return; }
+    dayData(el.dataset.d).steps.push({ text: t, done: false }); scheduleSave(); render();
+    if (el.dataset.d > today()) toast('Krok czeka na jutro.');
+  },
+  stepdone: el => { const st = dayData(el.dataset.d).steps[+el.dataset.i]; if (st) { st.done = el.checked; scheduleSave(); render(); } },
+  stepdel: el => { dayData(el.dataset.d).steps.splice(+el.dataset.i, 1); scheduleSave(); render(); },
+  stepcarry: el => {
+    const dd = dayData(el.dataset.d), st = dd.steps[+el.dataset.i]; if (!st) return;
+    const nx = dayData(addDays(el.dataset.d, 1));
+    if (!nx.steps.some(x => x.text === st.text)) nx.steps.push({ text: st.text, done: false });
+    dd.steps.splice(+el.dataset.i, 1); scheduleSave(); render(); toast('Przeniesione na jutro.');
+  },
+  entrynew: () => entryEditor(null),
+  entryopen: el => entryView(el.dataset.id),
+  entryedit: el => entryEditor(el.dataset.id),
+  entrysave: el => {
+    const text = $('#edText').value.trim(); if (!text) { $('#edText').focus(); return; }
+    if (el.dataset.id.startsWith('w:')) { dayData(el.dataset.id.slice(2)).armor = text; closeModal(); scheduleSave(); render(); toast('Zapisane.'); return; }
+    const date = $('#edDate').value || today(), title = $('#edTitle').value.trim();
+    if (el.dataset.id) Object.assign(S.entries.find(x => x.id === el.dataset.id), { date, title, text });
+    else S.entries.push({ id: uid(), date, title, text, ts: Date.now() });
+    closeModal(); scheduleSave(); if (VIEW === 'pamietnik') render(); toast('Wpis zapisany.');
+  },
+  entrydel: async el => {
+    const id = el.dataset.id;
+    if (!(await confirmBox('Usunąć ten wpis? Tego nie da się cofnąć (chyba że masz kopię).', 'Usuń'))) { entryView(id); return; }
+    if (id.startsWith('w:')) { const d = S.days[id.slice(2)]; if (d) d.armor = ''; }
+    else S.entries = S.entries.filter(x => x.id !== id);
+    scheduleSave(); render(); toast('Wpis usunięty.');
+  },
+  goaladd: () => goalEditor(null),
+  goaledit: el => goalEditor(el.dataset.id),
+  goalsave: el => {
+    const name = $('#gName').value.trim(); if (!name) { $('#gName').focus(); return; }
+    const type = $('#gType').value, hint = $('#gHint').value.trim();
+    if (el.dataset.id) Object.assign(S.goals.find(x => x.id === el.dataset.id), { name, type, hint });
+    else S.goals.push({ id: uid(), name, type, hint, created: today(), shelved: null });
+    closeModal(); scheduleSave(); render();
+  },
+  goalmove: el => {
+    const act = S.goals.filter(g => !g.shelved); const i = act.findIndex(g => g.id === el.dataset.id); const j = i + (+el.dataset.n);
+    if (j < 0 || j >= act.length) return;
+    const a = S.goals.indexOf(act[i]), b = S.goals.indexOf(act[j]); [S.goals[a], S.goals[b]] = [S.goals[b], S.goals[a]];
+    scheduleSave(); render();
+  },
+  goalshelf: el => { S.goals.find(x => x.id === el.dataset.id).shelved = today(); scheduleSave(); render(); toast('Cel na półce. Historia zostaje.'); },
+  goalunshelf: el => { S.goals.find(x => x.id === el.dataset.id).shelved = null; scheduleSave(); render(); },
+  goaldel: async el => {
+    const g = S.goals.find(x => x.id === el.dataset.id);
+    if (!(await confirmBox(LANG === 'en' ? `Delete the goal “${u(g.name)}” <strong>together with its whole history</strong>? If you only want to hide it, use “Shelve”.` : `Usunąć cel „${u(g.name)}” <strong>razem z całą jego historią</strong>? Jeśli chcesz go tylko schować, użyj „Na półkę”.`, 'Usuń'))) return;
+    S.goals = S.goals.filter(x => x.id !== g.id);
+    for (const d of Object.values(S.days)) { if (d.vals) delete d.vals[g.id]; if (d.notes) delete d.notes[g.id]; }
+    scheduleSave(); render();
+  },
+  remindsave: () => {
+    const v = $('#remindAt').value; if (!v) { toast('Wybierz godzinę.'); return; }
+    S.settings.remind = v; scheduleSave();
+    if (BRIDGE && BRIDGE.setReminder) BRIDGE.setReminder(v); else toast('Przypomnienia działają tylko w aplikacji na telefonie.', 3500);
+    render();
+  },
+  remindoff: () => { S.settings.remind = ''; scheduleSave(); if (BRIDGE && BRIDGE.setReminder) BRIDGE.setReminder(''); render(); },
+  pinchange: () => pinDialog(),
+  backup: async () => { const n = new Date(); saveFile(`asystent_kopia_${ymd(n)}_${pad(n.getHours())}${pad(n.getMinutes())}.json`, await backupJson()); }
+};
+const INP = {
+  note: el => { const dd = dayData(CUR); dd.notes = dd.notes || {}; dd.notes[el.dataset.g] = el.value; scheduleSave(); },
+  armor: el => { dayData(today()).armor = el.value; scheduleSave(); },
+  rtext: el => { dayData(CUR)[el.dataset.f] = el.value; scheduleSave(); },
+  autolock: el => { S.settings.autolock = +el.value; scheduleSave(); toast('Zapisane.'); },
+  search: el => { JQ = el.value; $('#elist').innerHTML = entryListHtml(); trDom($('#elist')); }
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const f = ACT[el.dataset.act]; if (f) f(el, e);
+});
+document.addEventListener('input', e => { const el = e.target; const a = el.dataset && el.dataset.inp; if (a && INP[a] && el.tagName !== 'SELECT') INP[a](el); });
+document.addEventListener('change', e => { const el = e.target; if (el.tagName === 'SELECT' && el.dataset.inp && INP[el.dataset.inp]) INP[el.dataset.inp](el); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'p1' || e.target.id === 'p2') { e.preventDefault(); (ACT[META ? 'unlock' : 'setup'])(); }
+  if (e.target.id === 'newstep') { e.preventDefault(); e.target.closest('.row').querySelector('button').click(); }
+});
+$('#fileRestore').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await importBackup(f); });
+
+/* autoblokada po wyjściu z aplikacji */
+let hiddenAt = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); saveNow(); return; }
+  if (KEY && S && S.settings.autolock && hiddenAt && Date.now() - hiddenAt > S.settings.autolock * 60000) lock();
+  else if (KEY && S && CUR !== today() && VIEW === 'dzis') { CUR = today(); render(); }
+  hiddenAt = null;
+});
+/* wywoływane przez Androida, gdy ktoś stuknie w przypomnienie */
+window.openFromReminder = () => { if (KEY && S) { VIEW = 'dzis'; CUR = today(); render(); } };
+
+document.querySelectorAll('.jezyk').forEach(j => { j.innerHTML = `<span data-l="pl" class="${LANG === 'pl' ? 'akt' : ''}">PL</span> · <span data-l="en" class="${LANG === 'en' ? 'akt' : ''}">EN</span>`; j.onclick = e => { const l = e.target.dataset && e.target.dataset.l; if (l && l !== LANG) zmienJezyk(l); }; });
+if (LANG === 'en') { document.documentElement.lang = 'en'; $('#rescue .help').innerHTML = '<p>If you’re in danger, call your local emergency number.</p>'; trDom(document.body); }
+try { if (window.AndroidBridge && window.AndroidBridge.setLang) window.AndroidBridge.setLang(LANG); } catch (e) {}
+start();
+</script>
+<script>
+(async()=>{ if(META)return; showLock();
+ document.querySelector('#p1').value=document.querySelector('#p2').value='1234';await doSetup();
+ const T=today(),ids=S.goals.map(g=>g.id);S.goals.forEach(g=>g.created=addDays(T,-60));
+const M='nddddnddndddddddnddd'.split('');const m7=['d','d','d','n','d','d','d'],w7=[100,87.5,62.5,100,75,50,62.5],z7=['d','n','d','d','n','d','n'];
+const v=c=>c=='d'?'done':'noticed';
+for(let i=0;i<14;i++){const d=addDays(T,-i),x=dayData(d);if(i<7){const j=6-i;x.vals={[ids[0]]:v(m7[j]),[ids[1]]:w7[j],[ids[2]]:v(z7[j])}}else{x.vals={[ids[0]]:i==9?'noticed':'done',[ids[1]]:75,[ids[2]]:(i==8||i==11)?'noticed':'done'}}}
+const t=dayData(T);t.good='Medication on time, more water than yesterday.';t.bad='Too tired for meditation. Tomorrow I will try just 3 minutes.';t.steps=[{text:'Ten-minute walk after lunch',done:false}];
+S.entries=[{id:'a',date:T,title:'Small things',text:'Two glasses of water before noon. Not much, but more than last week.',ts:2},{id:'b',date:addDays(T,-1),title:'A calmer day',text:'Slept better. The walk after lunch actually helped. Noted it as a micro-step so I do not forget about it next week.',ts:1}]
+ await saveNow();render();
+})();
+</script>
+</body>
+</html>

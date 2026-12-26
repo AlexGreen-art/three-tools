@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Pressure Ledger</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="demobar"><a href="../index.html">← Three tools</a><span>Browser demo with fictional data. What you type stays in your browser.</span><button onclick="['cisnienie-dane','cisnienie-lek'].forEach(k=>localStorage.removeItem(k));location.reload()">Start again</button></div>
+<style>#demobar{display:flex;flex-wrap:wrap;gap:.3em 1.2em;align-items:center;justify-content:center;padding:.5em 1em;font:14px/1.4 system-ui,sans-serif;background:#22332c;color:#eef3ee}#demobar a,#demobar button{color:#eef3ee;background:none;border:0;font:inherit;text-decoration:underline;cursor:pointer;padding:.2em 0;min-height:0;width:auto;margin:0}</style>
+<script>(()=>{ if(localStorage.getItem('cisnienie-dane'))return;
+let z=11;const rnd=(a,b)=>{z=(z*16807)%2147483647;return a+z%(b-a+1)},p=n=>String(n).padStart(2,'0'),day=i=>{const d=new Date();d.setDate(d.getDate()-i);return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
+const note={3:['','','a walk before dinner'],6:['headache','','bad sleep'],9:['','','two coffees'],13:['','','visit at the dentist']},M=[];
+for(let i=29;i>=0;i--)for(const [s,h] of [['rano',7],['wieczor',20]]){
+ if((i==0&&s=='wieczor')||(i==4&&s=='wieczor')||(i==17&&s=='rano'))continue;
+ let b=(i>12?132:126)+(s=='rano'?4:0)+rnd(-7,7);if(i==6&&s=='rano')b=171;if(i==21&&s=='wieczor')b=168;
+ const r=[0,1].map(q=>{const x=b+rnd(-4,4)-(q?3:0);return{s:x,d:Math.round(x*.62)+rnd(-3,3),p:rnd(62,76)}}),n=s=='rano'&&note[i]||['','',''];
+ M.push({id:'d'+i+s,date:day(i),time:p(h)+':'+p(h==7?rnd(5,25):rnd(2,30)),session:s,r,sym:n[0],meds:n[1],notes:n[2],medsFixed:'Medicine A in the morning',created:day(i)+'T08:00:00Z'})}
+localStorage.setItem('cisnienie-dane',JSON.stringify({version:1,created:day(30)+'T06:00:00Z',trackFrom:day(29)+'T05:00:00Z',measurements:M,record:24,meds:[{from:day(36),text:'Medicine A in the morning',at:'1'},{from:day(12),text:'Medicine A in the morning; Medicine B in the evening',at:'2'}],explanations:{[day(4)+'_wieczor']:{text:'Travelling, the monitor stayed at home',at:'x'},[day(17)+'_rano']:{text:'Overslept',at:'x'}},settings:{lastBackup:day(2)+'T19:00:00Z',theme:'light',mode:'lagodny'}}));
+})();</script>
+
+
+<!-- ekran startowy -->
+<div id="splash" role="dialog" aria-label="Pressure Ledger">
+  <svg class="sp-logo" viewBox="0 0 108 108" aria-hidden="true">
+    <rect width="108" height="108" rx="26" fill="#2F6F66"/>
+    <path fill="#F3EDE4" d="M54,77 C40,66 32,58.5 32,49.5 C32,42.5 37,37.5 43.5,37.5 C48,37.5 51.5,40 54,43.5 C56.5,40 60,37.5 64.5,37.5 C71,37.5 76,42.5 76,49.5 C76,58.5 68,66 54,77 Z"/>
+    <path fill="none" stroke="#2F6F66" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M34,53 L44,53 L47.5,46 L52,61 L56.5,49 L59.5,53 L74,53"/>
+  </svg>
+  <div class="sp-name">Pressure Ledger</div>
+  <div class="sp-sub">two in the morning, two in the evening</div>
+  <div class="sp-sign">© 2026 Aleksandra Stelmach<br><span>AlexGreen-Art</span></div>
+  <div class="sp-ver" id="sp-ver"></div>
+</div>
+
+<main>
+
+  <!-- ===================== ZAPIS ===================== -->
+  <section class="view active" id="v-zapis">
+    <div class="top">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="today-date"></div>
+    </div>
+
+    <div id="alert-box"></div>
+
+    <div class="card">
+      <div class="today">
+        <div class="slot" id="slot-rano"></div>
+        <div class="slot" id="slot-wieczor"></div>
+      </div>
+      <div class="med-line" id="med-line"></div>
+      <div class="stats-line">
+        <span>In a row: <b id="streak">0</b></span>
+        <span>Complete, 30 days: <b id="complete30">–</b></span>
+      </div>
+    </div>
+
+    <div id="backup-nag"></div>
+
+    <div class="card" id="form-card">
+      <div class="row spread">
+        <h2 id="form-title">New reading</h2>
+        <button class="link hidden" id="cancel-edit">cancel edit</button>
+      </div>
+      <div class="chips" id="session-chips">
+        <button class="chip" data-s="rano">Morning</button>
+        <button class="chip" data-s="wieczor">Evening</button>
+        <button class="chip" data-s="dodatkowy">Extra</button>
+      </div>
+      <div class="row small muted" style="margin-top:8px">
+        <span id="when-label"></span>
+        <button class="link" id="when-toggle">change date/time</button>
+      </div>
+      <div class="row hidden" id="when-edit" style="margin-top:6px">
+        <input type="date" id="f-date" class="grow">
+        <input type="time" id="f-time" class="grow">
+      </div>
+
+      <div class="reading">
+        <div class="label">Reading 1</div>
+        <div class="triple">
+          <label class="field"><span>Systolic</span><input class="big" id="s1" inputmode="numeric" maxlength="3" enterkeyhint="next" autocomplete="off"></label>
+          <label class="field"><span>Diastolic</span><input class="big" id="d1" inputmode="numeric" maxlength="3" enterkeyhint="next" autocomplete="off"></label>
+          <label class="field"><span>Pulse</span><input class="big" id="p1" inputmode="numeric" maxlength="3" enterkeyhint="next" autocomplete="off"></label>
+          <label class="arr" title="The monitor showed the irregular heartbeat symbol"><input type="checkbox" id="a1"><span>A</span></label>
+        </div>
+      </div>
+      <div class="reading">
+        <div class="label">Reading 2 <span class="muted">(after about a minute)</span></div>
+        <div class="triple">
+          <label class="field"><span>Systolic</span><input class="big" id="s2" inputmode="numeric" maxlength="3" enterkeyhint="next" autocomplete="off"></label>
+          <label class="field"><span>Diastolic</span><input class="big" id="d2" inputmode="numeric" maxlength="3" enterkeyhint="next" autocomplete="off"></label>
+          <label class="field"><span>Pulse</span><input class="big" id="p2" inputmode="numeric" maxlength="3" enterkeyhint="done" autocomplete="off"></label>
+          <label class="arr" title="The monitor showed the irregular heartbeat symbol"><input type="checkbox" id="a2"><span>A</span></label>
+        </div>
+      </div>
+
+      <div class="result hidden" id="live">
+        <div>
+          <div class="small muted">Average of the readings</div>
+          <div class="val" id="live-val"></div>
+        </div>
+      </div>
+
+      <details id="extra">
+        <summary>Symptoms, medication exceptions, notes (optional)</summary>
+        <div class="inner">
+          <div>
+            <div class="small muted" style="margin-bottom:6px">Symptoms</div>
+            <div class="chips" id="sym-chips"></div>
+            <input id="f-sym" placeholder="other symptoms…" style="margin-top:8px">
+          </div>
+          <div>
+            <div class="row spread"><span class="small muted">Medication exceptions: a missed, extra or late dose</span><button class="link hidden" id="meds-last"></button></div>
+            <input id="f-meds" placeholder="e.g. extra dose of medicine A at 15:00">
+          </div>
+          <div>
+            <div class="small muted" style="margin-bottom:6px">Notes</div>
+            <textarea id="f-notes" placeholder="stress, coffee, exercise, bad sleep…"></textarea>
+          </div>
+        </div>
+      </details>
+
+      <p class="small muted" id="meds-line" style="margin-top:12px"></p>
+      <button class="btn" id="save-btn">Save reading</button>
+      <p class="small muted" style="margin-top:10px;text-align:center">This app records your readings. It does not assess them.</p>
+    </div>
+  </section>
+
+  <!-- ===================== HISTORIA ===================== -->
+  <section class="view" id="v-historia">
+    <h1>History</h1>
+    <div id="history"></div>
+    <button class="btn ghost hidden" id="more-history">Show earlier</button>
+  </section>
+
+  <!-- ===================== WYKRES ===================== -->
+  <section class="view" id="v-wykres">
+    <h1>Chart</h1>
+    <div class="chips" id="chart-range" style="margin-bottom:10px">
+      <button class="chip" data-d="7">7 days</button>
+      <button class="chip on" data-d="14">14 days</button>
+      <button class="chip" data-d="30">30 days</button>
+      <button class="chip" data-d="90">90 days</button>
+    </div>
+    <div class="card">
+      <h3>Blood pressure (average of the readings; vertical line = spread between readings)</h3>
+      <div class="chart-wrap"><canvas id="chart-bp" height="260"></canvas></div>
+      <div class="legend">
+        <span><i style="background:var(--rano)"></i>morning</span>
+        <span><i class="sq" style="background:var(--wieczor)"></i>evening</span>
+        <span><i style="background:var(--dodatkowy)"></i>extra</span>
+        <span>filled = systolic, hollow = diastolic</span>
+        <span><i class="sq" style="background:var(--low)"></i>“med” = medication change</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Pulse</h3>
+      <div class="chart-wrap"><canvas id="chart-pulse" height="150"></canvas></div>
+    </div>
+    <div class="card" id="chart-avg"></div>
+  </section>
+
+  <!-- ===================== RAPORT ===================== -->
+  <section class="view" id="v-raport">
+    <h1>Averages and report</h1>
+    <div class="chips" id="rep-range" style="margin-bottom:8px">
+      <button class="chip" data-d="7">7 days</button>
+      <button class="chip" data-d="14">14 days</button>
+      <button class="chip on" data-d="30">30 days</button>
+      <button class="chip" data-d="90">90 days</button>
+      <button class="chip" data-d="all">all</button>
+      <button class="chip" data-d="custom">from–to</button>
+    </div>
+    <div class="row hidden" id="rep-custom" style="margin-bottom:10px">
+      <input type="date" id="rep-from" class="grow">
+      <input type="date" id="rep-to" class="grow">
+    </div>
+    <div class="card" id="rep-stats"></div>
+    <p class="small muted">This app records your readings. It does not assess them.</p>
+
+    <div class="card">
+      <h2>Report</h2>
+      <button class="btn" id="print-btn">Print / save as PDF</button>
+      <p class="small muted">Then choose a printer or “Save as PDF”.</p>
+    </div>
+
+    <div class="card">
+      <h2>Data</h2>
+      <button class="btn ghost" id="exp-csv">Export readings (CSV)</button>
+      <button class="btn ghost" id="exp-json">Backup (with or without a password)</button>
+      <button class="btn ghost" id="imp-btn">Restore from file</button>
+      <p class="small muted" id="backup-info"></p>
+      <p class="small muted">The CSV file opens in any spreadsheet and can be imported into Serene Keeper. A backup also holds explanations, medication and settings. All these files contain health data, so keep them safe.</p>
+    </div>
+  </section>
+
+  <!-- ===================== USTAWIENIA ===================== -->
+  <section class="view" id="v-ustawienia">
+    <h1>Settings</h1>
+
+    <div class="card">
+      <h2>Reminders</h2>
+      <div class="set"><label for="st-remind">Reminders</label><input type="checkbox" class="switch" id="st-remind"><span class="sw-state"></span></div>
+      <div class="set"><label for="st-morning">Morning reading</label><input type="time" id="st-morning"></div>
+      <div class="set"><label for="st-evening">Evening reading</label><input type="time" id="st-evening"></div>
+      <div class="set"><label for="st-nag">Repeat every</label>
+        <select id="st-nag">
+          <option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option>
+          <option value="20">20 min</option><option value="30">30 min</option>
+        </select>
+      </div>
+      <p class="small muted">Reminders come back until you save a reading, for up to 4 hours after the set time (in the evening until 23:45 at the latest).</p>
+      <div class="set"><label for="st-mode">Tone of reminders</label>
+        <select id="st-mode"><option value="ostry">sharp</option><option value="lagodny">gentle</option></select>
+      </div>
+      <p class="small" id="next-reminder" style="margin-top:8px"></p>
+      <div id="perm-status" class="small" style="margin-top:8px"></div>
+      <button class="btn ghost" id="test-notif">Send a test reminder</button>
+    </div>
+
+    <div class="card">
+      <h2>If reminders do not arrive</h2>
+      <p class="small">Some phones put apps to sleep to save battery. Set this once after installing:</p>
+      <p class="small">1. <b>Autostart</b>: on (if your phone has it).<br>2. <b>Battery</b>: “No restrictions”.<br>3. <b>Notifications</b>: allowed, also on the lock screen.</p>
+      <button class="btn ghost" id="open-settings">Open this app’s settings</button>
+    </div>
+
+    <div class="card">
+      <h2>My regular medication</h2>
+      <div id="meds-box"></div>
+    </div>
+
+    <div class="card">
+      <h2>Look and report</h2>
+      <div class="set"><label for="st-theme">Theme</label>
+        <select id="st-theme"><option value="dark">dark</option><option value="light">light</option></select>
+      </div>
+      <div class="set"><label for="st-name">Name on the report</label><input id="st-name" placeholder="optional" style="width:170px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Data safety</h2>
+      <div class="set"><label for="st-autocopy">Plain copy in the Android/data folder</label><input type="checkbox" class="switch" id="st-autocopy"><span class="sw-state"></span></div>
+      <p class="small muted">Off by default: anyone who connects the unlocked phone to a computer can read this file. Use a password-encrypted backup instead (Report tab).</p>
+      <p class="small muted">Data inside the app is protected by Android’s own encryption, <b>provided the phone has a screen lock</b> (PIN, pattern or password).</p>
+    </div>
+
+    <div class="card hidden" id="test-tools">
+      <h2>TEST version tools</h2>
+      <p class="small muted">Only in the TEST app. Fictional data.</p>
+      <button class="btn ghost" id="test-fill">Fill with test data (30 days)</button>
+      <button class="btn danger" id="test-clear">Clear all data</button>
+    </div>
+
+    <div class="card">
+      <p class="small muted">This is not a medical device. The app does not assess readings, does not warn about them and does not call for help. If you feel unwell or worry about a result, contact a doctor.</p>
+      <p class="small muted">The app has no internet access. Your readings exist only on this phone and in the files you export yourself.</p>
+      <p class="small muted" id="version"></p>
+      <p class="small muted">© 2026 Aleksandra Stelmach · AlexGreen-Art. All rights reserved.</p>
+    </div>
+  </section>
+
+</main>
+
+<nav id="nav">
+  <button data-v="zapis" class="on"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Record</button>
+  <button data-v="historia"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History</button>
+  <button data-v="wykres"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-7 4 4"/></svg>Chart</button>
+  <button data-v="raport"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>Report</button>
+  <button data-v="ustawienia"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</button>
+</nav>
+
+<div id="print"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
