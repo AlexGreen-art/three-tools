@@ -848,7 +848,7 @@ VIEWS.cisnienie = () => {
   const last = S.settings.bpLastImport;
   let h = `<section class="card"><div class="row between"><h2>Blood pressure</h2><button class="primary" data-act="bpimport">Import the file from your phone</button></div>
     <p class="muted" style="font-size:.9em;margin:.4em 0 0">${last ? 'Last import: ' + new Date(last).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) + '. ' : ''}You can import the whole export every time. Repeated readings are not duplicated.</p></section>`;
-  if (!ids.length) return h + `<section class="card"><p class="muted">No readings yet. Copy the file <strong>cisnienie-pomiary-….csv</strong> from your phone to this computer and import it with the button above.</p></section>`;
+  if (!ids.length) return h + `<section class="card"><p class="muted">No readings yet. Copy the file <strong>pressure-ledger-….csv</strong> from your phone to this computer and import it with the button above.</p></section>`;
   const s7 = bpSummary(7), s30 = bpSummary(30);
   h += `<section class="card"><h2>Averages</h2><table class="grid bpsum"><thead><tr><th></th><th>7 days</th><th>30 days</th></tr></thead><tbody>
     <tr><td>Morning</td><td>${s7.rano}</td><td>${s30.rano}</td></tr>
