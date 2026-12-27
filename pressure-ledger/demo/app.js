@@ -17,6 +17,7 @@ const A = window.Android || (function mockBridge() {
     save: (j) => { ls.setItem('cisnienie-dane', j); return true; },
     syncDone: () => {},
     setSchedule: () => {},
+    setMedOn: () => {},
     exportFile: (name, mime, content) => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([content], { type: mime }));
@@ -124,7 +125,7 @@ function syncNative() {
     const k = dkey(addDays(today, i));
     ['rano', 'wieczor'].forEach((s) => { if (hasSession(k, s)) keys.push(k + '_' + s); });
   }
-  try { A.syncDone(JSON.stringify(keys)); } catch (e) { /* podgląd */ }
+  try { A.syncDone(JSON.stringify(keys)); A.setMedOn(hasMeds()); } catch (e) { /* podgląd */ }
 }
 
 function pushSchedule() {
@@ -306,6 +307,11 @@ function medsFor(dateK) {
   medsSorted().forEach((e) => { if (e.from <= dateK) cur = e.text; });
   return cur;
 }
+/** Czy ktoś w ogóle wpisał lek: bez tego aplikacja o leki nie pyta. */
+function hasMeds() {
+  const cur = medsFor(dkey(new Date()));
+  return !!cur && cur !== '(no regular medication)';
+}
 function medsChangesIn(fromK, toK) {
   return medsSorted().filter((e) => e.from >= fromK && e.from <= toK);
 }
@@ -369,6 +375,7 @@ function renderMedsLine() {
   const cur = medsFor($('f-date').value || dkey(new Date()));
   el.innerHTML = 'Regular medication: ' + (cur ? esc(cur) : '<i>not entered</i>') + ' <button class="link" id="meds-line-btn">' + (cur ? 'change' : 'enter') + '</button>';
   $('meds-line-btn').onclick = changeMeds;
+  renderMed();
 }
 
 // ---------------------------------------------------------------- zaległości (nie przepuszcza)
@@ -676,7 +683,7 @@ $('save-btn').addEventListener('click', async () => {
   resetForm();
   renderHome();
   window.scrollTo(0, 0);
-  if (!wasEdit && m.session === 'rano' && m.date === dkey(new Date()) && !medIsDone()) askMed();
+  if (!wasEdit && m.session === 'rano' && m.date === dkey(new Date()) && hasMeds() && !medIsDone()) askMed();
 });
 
 // ---------------------------------------------------------------- woda i poranny lek
@@ -692,9 +699,9 @@ function markMedDone() {
 
 async function askMed() {
   const v = await ask(G('Reading saved', 'Reading saved'),
-    G('<p>Now a glass of water and your morning medicine. Do not put it off.</p>', '<p>Time for a glass of water and your morning medicine.</p>'), [
+    G('<p>Morning medicine: done or not? I only keep the list.</p>', '<p>Is your morning medicine done?</p>'), [
       { label: 'Done', value: 'ok' },
-      { label: 'In a moment', value: null, cls: 'ghost' },
+      { label: 'Not yet', value: null, cls: 'ghost' },
     ]);
   if (v === 'ok') markMedDone();
 }
@@ -702,6 +709,8 @@ async function askMed() {
 function renderMed() {
   const el = $('med-line');
   if (!el) return;
+  el.hidden = !hasMeds();
+  if (el.hidden) return;
   const now = new Date();
   const started = now.getHours() * 60 + now.getMinutes() >= toMin(D.settings.morning);
   if (medIsDone()) {
