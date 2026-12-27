@@ -306,3 +306,15 @@ nav button.on { color: var(--accent); }
   #print thead { display: table-header-group; }
   #print tr { page-break-inside: avoid; }
 }
+
+/* PIN */
+#lock { display: none; }
+body.locked main, body.locked #nav { display: none; }
+body.locked #lock { display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px 20px; }
+#lock-box { width: 100%; max-width: 360px; }
+#lock-box h1 { margin: 0 0 6px; }
+#lock-box label { display: block; margin: 14px 0 6px; color: var(--muted); font-size: 15px; }
+#lock-box input { width: 100%; font-size: 26px; text-align: center; letter-spacing: 8px; padding: 12px; }
+#lock-box .lock-note { background: var(--card2); border-radius: 10px; padding: 12px 14px; margin: 16px 0 0; font-size: 15px; }
+#lock-msg { min-height: 1.5em; margin: 12px 0 4px; text-align: center; }
+#lock-box .link { display: block; margin: 18px auto 0; }

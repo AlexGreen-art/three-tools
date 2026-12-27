@@ -8,6 +8,12 @@ const A = window.Android || (function mockBridge() {
   const ls = window.localStorage;
   return {
     load: () => ls.getItem('cisnienie-dane') || '',
+    // PIN w przeglądarce to tylko podgląd (bez szyfrowania); prawdziwe szyfrowanie robi część Androida
+    lockState: () => (ls.getItem('cisnienie-pin') ? 'locked' : 'open'),
+    setPin: (pin, j) => { ls.setItem('cisnienie-pin', pin); ls.setItem('cisnienie-dane', j); return true; },
+    unlock: (pin) => ls.getItem('cisnienie-pin') === pin,
+    lockNow: () => {},
+    wipe: () => { ls.removeItem('cisnienie-pin'); ls.removeItem('cisnienie-dane'); },
     save: (j) => { ls.setItem('cisnienie-dane', j); return true; },
     syncDone: () => {},
     setSchedule: () => {},
@@ -75,7 +81,8 @@ const DEFAULTS = {
   lastMeds: '',
   lastBackup: null,
   mode: 'lagodny',       // 'ostry' albo 'lagodny'
-  autoCopy: false,     // jawna kopia w Android/data — domyślnie wyłączona
+  autoCopy: false,     // druga kopia w Android/data (zaszyfrowana PIN-em) — domyślnie wyłączona
+  autolock: 5,         // po ilu minutach w tle aplikacja się blokuje; 0 = tylko po zamknięciu
 };
 
 /** Tekst zależny od tonu: ostry (domyślny) albo łagodny. */
@@ -99,7 +106,6 @@ function loadData() {
   const s = Object.assign({}, DEFAULTS, obj.settings || {});
   obj.settings = s;
   D = obj;
-  if (!raw) persist();
 }
 
 function persist() {
@@ -215,6 +221,11 @@ function show(v) {
 document.querySelectorAll('#nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.v)));
 
 window.onBack = function () {
+  if (!D) {
+    const o = document.querySelector('.overlay');
+    if (o) { o.remove(); return true; }
+    return false;
+  }
   if ($('splash')) return true;
   const ov = document.querySelector('.overlay:not(.block)');
   if (ov) { ov.remove(); return true; }
@@ -1169,10 +1180,10 @@ $('print-btn').addEventListener('click', async () => {
   buildPrint(fromK, toK);
   const title = 'Pressure Ledger ' + fromK + ' – ' + toK;
   if (window.Android && typeof A.printHtml === 'function') {
-    A.printHtml(title, '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title) +
+    (pickerOpen = true, A).printHtml(title, '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title) +
       '</title><style>' + PRINT_CSS + '</style></head><body><div id="print">' + $('print').innerHTML + '</div></body></html>');
   } else {
-    setTimeout(() => A.print(title), 150);
+    setTimeout(() => (pickerOpen = true, A).print(title), 150);
   }
 });
 
@@ -1229,6 +1240,7 @@ function buildCsv() {
 async function exportCsv() {
   if (!(await confirmSensitive('CSV export'))) return;
   pendingExportKind = 'csv';
+  pickerOpen = true;
   A.exportFile('pressure-ledger-' + dkey(new Date()) + '.csv', 'text/csv', buildCsv());
 }
 async function exportJson() {
@@ -1246,6 +1258,7 @@ async function exportJson() {
   if (res.value === 'plain') {
     if (!(await confirmSensitive('Backup without a password'))) return;
     pendingExportKind = 'json';
+    pickerOpen = true;
     A.exportFile('pressure-ledger-backup-' + dkey(new Date()) + '.json', 'application/json', json);
     return;
   }
@@ -1253,12 +1266,14 @@ async function exportJson() {
   const enc = await encryptText(res.vals.p1, json);
   if (!enc) { toast('Encryption failed.'); return; }
   pendingExportKind = 'json';
+  pickerOpen = true;
   A.exportFile('pressure-ledger-backup-encrypted-' + dkey(new Date()) + '.json', 'application/json', enc);
 }
 $('exp-csv').addEventListener('click', () => exportCsv());
 $('exp-json').addEventListener('click', () => exportJson());
 
 window.onExportDone = function (ok) {
+  if (!D) return;
   if (ok) {
     if (pendingExportKind === 'json') { D.settings.lastBackup = new Date().toISOString(); persist(); }
     toast(pendingExportKind === 'json' ? 'Backup saved.' : 'CSV file saved.');
@@ -1271,7 +1286,7 @@ window.onExportDone = function (ok) {
 };
 
 // import
-$('imp-btn').addEventListener('click', () => A.importFile());
+$('imp-btn').addEventListener('click', () => { pickerOpen = true; A.importFile(); });
 
 function parseCsv(text) {
   const rows = [];
@@ -1325,17 +1340,18 @@ function measurementsFromCsv(text) {
 }
 
 window.onImportData = async function (text) {
-  if (text == null) return;
+  if (text == null || !D) return;
   if (!text) { toast('The file could not be read.'); return; }
   let incoming = null, expl = {}, kind = '', medsIn = [];
   let trimmed = text.replace(/^﻿/, '').trim();
-  if (trimmed.indexOf('"cisnienie-szyfr-1"') > 0) {
-    const res = await askForm('Encrypted backup', '<input type="password" data-k="pw" placeholder="backup password">',
+  const pinCopy = trimmed.indexOf('"pressure-ledger-pin-1"') > 0;
+  if (pinCopy || trimmed.indexOf('"cisnienie-szyfr-1"') > 0) {
+    const res = await askForm(pinCopy ? 'Copy protected with a PIN' : 'Encrypted backup', '<input type="password" data-k="pw" placeholder="' + (pinCopy ? 'PIN used when the copy was made' : 'backup password') + '">',
       [{ label: 'Decrypt', value: 'y' }, { label: 'Cancel', value: null, cls: 'ghost' }]);
     if (res.value !== 'y') return;
     toast('Decrypting…');
     const plain = await decryptText(res.vals.pw || '', trimmed);
-    if (!plain) { toast('Wrong password or damaged file.'); return; }
+    if (!plain) { toast(pinCopy ? 'Wrong PIN or damaged file.' : 'Wrong password or damaged file.'); return; }
     trimmed = plain.trim();
   }
   if (trimmed.startsWith('{')) {
@@ -1378,6 +1394,7 @@ function renderSettings() {
   $('st-name').value = s.name || '';
   $('st-mode').value = s.mode;
   $('st-autocopy').checked = !!s.autoCopy;
+  $('st-lock').value = String(s.autolock);
   document.querySelectorAll('.switch').forEach(switchLabel);
   renderMeds();
   renderPerm();
@@ -1420,12 +1437,13 @@ function saveSettings() {
   s.name = $('st-name').value.trim();
   s.mode = $('st-mode').value === 'lagodny' ? 'lagodny' : 'ostry';
   s.autoCopy = $('st-autocopy').checked;
+  s.autolock = Number($('st-lock').value);
   applyTheme();
   persist();
   pushSchedule();
   renderSettings();
 }
-['st-remind', 'st-morning', 'st-evening', 'st-nag', 'st-theme', 'st-name', 'st-mode']
+['st-remind', 'st-morning', 'st-evening', 'st-nag', 'st-theme', 'st-name', 'st-mode', 'st-lock']
   .forEach((id) => $(id).addEventListener('change', saveSettings));
 $('test-notif').addEventListener('click', () => { A.testNotification(); toast('Sent. If nothing arrived, check the settings below.'); });
 $('open-settings').addEventListener('click', () => A.openAppSettings());
@@ -1436,15 +1454,9 @@ function switchLabel(sw) {
 }
 document.querySelectorAll('.switch').forEach((sw) => sw.addEventListener('change', () => switchLabel(sw)));
 
-$('st-autocopy').addEventListener('change', async () => {
-  if ($('st-autocopy').checked) {
-    const v = await ask('Turn on the plain copy?', '<p>After every reading the app will save a copy in the <b>Android/data</b> folder. ' +
-      'It saves your data if the app fails, but <b>anyone who connects the unlocked phone to a computer can read it</b>.</p>', [
-      { label: 'Turn on', value: 'y' }, { label: 'Leave it off', value: null, cls: 'ghost' }]);
-    if (v !== 'y') { $('st-autocopy').checked = false; switchLabel($('st-autocopy')); return; }
-  }
+$('st-autocopy').addEventListener('change', () => {
   saveSettings();
-  toast($('st-autocopy').checked ? 'Copy in Android/data is on.' : 'Copy in Android/data is off and deleted.');
+  toast($('st-autocopy').checked ? 'Second copy is on. It opens with your PIN.' : 'Second copy is off and deleted.');
 });
 
 // ---------------------------------------------------------------- narzędzia wersji TEST
@@ -1491,28 +1503,164 @@ function renderTestTools() {
     const v2 = await ask('Are you sure?', '<p>This cannot be undone.</p>', [
       { label: 'Yes, clear', value: 'y', cls: 'danger' }, { label: 'No', value: null, cls: 'ghost' }]);
     if (v2 !== 'y') return;
-    A.save('');
-    loadData(); applyTheme(); pushSchedule(); syncNative();
+    D = null; loadData(); persist(); applyTheme(); pushSchedule(); syncNative();
     toast('Cleared.');
     show('zapis');
   };
 }
 
+// ---------------------------------------------------------------- PIN i blokada
+const pinDigits = (el) => { el.value = el.value.replace(/\D/g, '').slice(0, 12); };
+const lockMsg = (t) => { const e = $('lock-msg'); if (e) e.textContent = t; };
+/** Liczenie klucza trwa chwilę i zatrzymuje ekran, więc najpierw pozwól narysować komunikat. */
+const afterPaint = () => new Promise((r) => setTimeout(r, 60));
+
+function pinProblem(a, b) {
+  if (!/^\d{4,12}$/.test(a || '')) return 'PIN: at least 4 digits.';
+  if (a !== b) return 'The PINs do not match.';
+  return '';
+}
+
+function showLock() {
+  document.body.classList.add('locked');
+  const state = A.lockState();
+  const box = $('lock-box');
+  if (state !== 'locked') {
+    box.innerHTML = '<h1>Set a PIN</h1>' +
+      '<p class="muted">At least 4 digits. It protects your readings.</p>' +
+      '<label for="pin1">PIN</label><input type="password" id="pin1" inputmode="numeric" autocomplete="new-password">' +
+      '<label for="pin2">Repeat the PIN</label><input type="password" id="pin2" inputmode="numeric" autocomplete="new-password">' +
+      '<p class="lock-note">The PIN cannot be recovered. Remember it, or write it down and keep it somewhere safe.</p>' +
+      '<p id="lock-msg" role="status"></p><button class="btn" id="pin-go">Start</button>';
+    $('pin-go').onclick = setupPin;
+  } else {
+    box.innerHTML = '<h1>Pressure Ledger</h1>' +
+      '<label for="pin1">PIN</label><input type="password" id="pin1" inputmode="numeric" autocomplete="current-password">' +
+      '<p id="lock-msg" role="status"></p><button class="btn" id="pin-go">Open</button>' +
+      '<button class="link" id="pin-forgot">I forgot my PIN</button>';
+    $('pin-go').onclick = unlockPin;
+    $('pin-forgot').onclick = forgotPin;
+  }
+  box.querySelectorAll('input').forEach((el, i, all) => {
+    el.addEventListener('input', () => { pinDigits(el); lockMsg(''); });
+    el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (all[i + 1]) all[i + 1].focus(); else $('pin-go').click();
+    });
+  });
+}
+
+async function setupPin() {
+  const pin = $('pin1').value, bad = pinProblem(pin, $('pin2').value);
+  if (bad) return lockMsg(bad);
+  $('pin-go').disabled = true;
+  lockMsg('One moment…');
+  await afterPaint();
+  loadData(); // dane sprzed wprowadzenia PIN-u, jeśli jakieś były
+  let ok = false;
+  try { ok = A.setPin(pin, JSON.stringify(D)); } catch (e) { ok = false; }
+  if (!ok) { D = null; $('pin-go').disabled = false; return lockMsg('The PIN could not be saved. Please try again.'); }
+  enterApp();
+}
+
+async function unlockPin() {
+  const pin = $('pin1').value;
+  if (!pin) return;
+  $('pin-go').disabled = true;
+  lockMsg('Checking…');
+  await afterPaint();
+  let ok = false;
+  try { ok = A.unlock(pin); } catch (e) { ok = false; }
+  if (!ok) {
+    $('pin-go').disabled = false;
+    $('pin1').value = '';
+    $('pin1').focus();
+    return lockMsg('Wrong PIN.');
+  }
+  loadData();
+  enterApp();
+}
+
+async function forgotPin() {
+  const a = await ask('Forgotten PIN', '<p>The PIN cannot be recovered, and the readings cannot be opened without it.</p>' +
+    '<p>You can delete everything in the app and start again with a new PIN. If you have a backup file, you can restore it afterwards.</p>', [
+    { label: 'Delete and start again', value: 'y', cls: 'danger' }, { label: 'Try the PIN again', value: null, cls: 'ghost' }]);
+  if (a !== 'y') return;
+  const b = await ask('Are you sure?', '<p>All readings in this app will be deleted. This cannot be undone.</p>', [
+    { label: 'Yes, delete', value: 'y', cls: 'danger' }, { label: 'No', value: null, cls: 'ghost' }]);
+  if (b !== 'y') return;
+  A.wipe();
+  try { A.syncDone('[]'); } catch (e) { /* podgląd */ }
+  restart();
+}
+
+async function changePin() {
+  const f = (k, t, ac) => '<label class="small muted">' + t + '</label><input type="password" inputmode="numeric" data-k="' + k + '" autocomplete="' + ac + '" style="margin-bottom:8px">';
+  const res = await askForm('Change PIN', f('old', 'Current PIN', 'current-password') + f('n1', 'New PIN (at least 4 digits)', 'new-password') + f('n2', 'Repeat the new PIN', 'new-password') +
+    '<p class="small muted">The PIN cannot be recovered. Remember it, or write it down and keep it somewhere safe.</p>', [
+    { label: 'Change', value: 'y', check: (v) => { const bad = pinProblem(v.n1, v.n2); if (bad) toast(bad); return !bad; } },
+    { label: 'Cancel', value: null, cls: 'ghost' }]);
+  if (res.value !== 'y') return;
+  toast('One moment…');
+  await afterPaint();
+  if (!A.unlock(res.vals.old || '')) { toast('The current PIN is wrong. Nothing was changed.'); return; }
+  toast(A.setPin(res.vals.n1, JSON.stringify(D)) ? 'PIN changed.' : 'The PIN could not be changed. The old one still works.');
+}
+
+/** Ponowne wczytanie strony usuwa odczytane dane z pamięci i z ekranu. */
+function restart() {
+  D = null;
+  document.body.classList.add('locked');
+  try { sessionStorage.setItem('no-splash', '1'); } catch (e) { /* bez znaczenia */ }
+  location.reload();
+}
+function lockApp() { A.lockNow(); restart(); }
+
+let hiddenAt = 0;
+let pickerOpen = false; // okno wyboru pliku albo druku też chowa aplikację
+function goHidden() { if (D && !hiddenAt) hiddenAt = Date.now(); }
+/** true = aplikacja właśnie się zablokowała */
+function backFromHidden() {
+  const min = D ? Number(D.settings.autolock) : 0;
+  const limit = pickerOpen && min ? Math.max(min, 10) : min;
+  const late = D && hiddenAt && min && Date.now() - hiddenAt >= limit * 60000;
+  hiddenAt = 0;
+  pickerOpen = false;
+  if (late) lockApp();
+  return !!late;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) goHidden(); else backFromHidden(); });
+window.onPauseApp = goHidden;
+$('pin-change').addEventListener('click', changePin);
+$('lock-now').addEventListener('click', lockApp);
+
 // ---------------------------------------------------------------- start
 window.onResumeApp = function () {
-  if (!D) return;
+  if (!D || backFromHidden()) return;
   syncNative(); // przy każdym otwarciu przypomnienia są planowane od nowa
   if (currentView === 'zapis') renderHome();
   if (currentView === 'ustawienia') renderPerm();
   checkMissed();
 };
 
-loadData();
-applyTheme();
+function enterApp() {
+  $('lock-box').innerHTML = '';
+  document.body.classList.remove('locked');
+  applyTheme();
+  pushSchedule();
+  syncNative();
+  resetForm();
+  show('zapis');
+  checkMissed();
+}
+
+showLock();
 // ekran startowy: ok. 1,6 s albo do stuknięcia
 (function splash() {
   const el = $('splash');
   if (!el) return;
+  try { if (sessionStorage.getItem('no-splash')) { sessionStorage.removeItem('no-splash'); el.remove(); return; } } catch (e) { /* pokaż */ }
   try { const v = JSON.parse(A.status()).version; if (v) $('sp-ver').textContent = 'version ' + v; } catch (e) { /* podgląd */ }
   const hide = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 500); };
   el.addEventListener('click', hide);
@@ -1521,9 +1669,4 @@ applyTheme();
   const start = () => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(hide, 1800)));
   if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
 })();
-pushSchedule();
-syncNative();
-resetForm();
-renderHome();
-checkMissed();
-setInterval(() => { if (currentView === 'zapis' && !document.activeElement.matches('input,textarea')) renderHome(); else tickClock(); }, 30000);
+setInterval(() => { if (!D) return; if (currentView === 'zapis' && !document.activeElement.matches('input,textarea')) renderHome(); else tickClock(); }, 30000);

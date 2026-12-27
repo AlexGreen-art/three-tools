@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="demobar"><a href="../index.html">← Pressure Ledger</a><span>Browser demo with fictional data. What you type stays in your browser.</span><button onclick="['cisnienie-dane','cisnienie-lek'].forEach(k=>localStorage.removeItem(k));location.reload()">Start again</button></div>
+<div id="demobar"><a href="../index.html">← Pressure Ledger</a><span>Browser demo with fictional data. PIN: <b>1234</b>. What you type stays in your browser.</span><button onclick="['cisnienie-pin','cisnienie-dane','cisnienie-lek'].forEach(k=>localStorage.removeItem(k));location.reload()">Start again</button></div>
 <style>#demobar{display:flex;flex-wrap:wrap;gap:.3em 1.2em;align-items:center;justify-content:center;padding:.5em 1em;font:14px/1.4 system-ui,sans-serif;background:#22332c;color:#eef3ee}#demobar a,#demobar button{color:#eef3ee;background:none;border:0;font:inherit;text-decoration:underline;cursor:pointer;padding:.2em 0;min-height:0;width:auto;margin:0}</style>
 <script>(()=>{ if(localStorage.getItem('cisnienie-dane'))return;
 let z=11;const rnd=(a,b)=>{z=(z*16807)%2147483647;return a+z%(b-a+1)},p=n=>String(n).padStart(2,'0'),day=i=>{const d=new Date();d.setDate(d.getDate()-i);return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
@@ -17,7 +17,7 @@ for(let i=29;i>=0;i--)for(const [s,h] of [['rano',7],['wieczor',20]]){
  let b=(i>12?132:126)+(s=='rano'?4:0)+rnd(-7,7);if(i==6&&s=='rano')b=171;if(i==21&&s=='wieczor')b=168;
  const r=[0,1].map(q=>{const x=b+rnd(-4,4)-(q?3:0);return{s:x,d:Math.round(x*.62)+rnd(-3,3),p:rnd(62,76)}}),n=s=='rano'&&note[i]||['','',''];
  M.push({id:'d'+i+s,date:day(i),time:p(h)+':'+p(h==7?rnd(5,25):rnd(2,30)),session:s,r,sym:n[0],meds:n[1],notes:n[2],medsFixed:'Medicine A in the morning',created:day(i)+'T08:00:00Z'})}
-localStorage.setItem('cisnienie-dane',JSON.stringify({version:1,created:day(30)+'T06:00:00Z',trackFrom:day(29)+'T05:00:00Z',measurements:M,record:24,meds:[{from:day(36),text:'Medicine A in the morning',at:'1'},{from:day(12),text:'Medicine A in the morning; Medicine B in the evening',at:'2'}],explanations:{[day(4)+'_wieczor']:{text:'Travelling, the monitor stayed at home',at:'x'},[day(17)+'_rano']:{text:'Overslept',at:'x'}},settings:{lastBackup:day(2)+'T19:00:00Z',theme:'light',mode:'lagodny'}}));
+window.DEMO_NEW=1;localStorage.setItem('cisnienie-pin','1234');localStorage.setItem('cisnienie-dane',JSON.stringify({version:1,created:day(30)+'T06:00:00Z',trackFrom:day(29)+'T05:00:00Z',measurements:M,record:24,meds:[{from:day(36),text:'Medicine A in the morning',at:'1'},{from:day(12),text:'Medicine A in the morning; Medicine B in the evening',at:'2'}],explanations:{[day(4)+'_wieczor']:{text:'Travelling, the monitor stayed at home',at:'x'},[day(17)+'_rano']:{text:'Overslept',at:'x'}},settings:{lastBackup:day(2)+'T19:00:00Z',theme:'light',mode:'lagodny'}}));
 })();</script>
 
 
@@ -33,6 +33,9 @@ localStorage.setItem('cisnienie-dane',JSON.stringify({version:1,created:day(30)+
   <div class="sp-sign">© 2026 Aleksandra Stelmach<br><span>AlexGreen-Art</span></div>
   <div class="sp-ver" id="sp-ver"></div>
 </div>
+
+<!-- PIN -->
+<div id="lock"><div id="lock-box"></div></div>
 
 <main>
 
@@ -242,10 +245,16 @@ localStorage.setItem('cisnienie-dane',JSON.stringify({version:1,created:day(30)+
     </div>
 
     <div class="card">
-      <h2>Data safety</h2>
-      <div class="set"><label for="st-autocopy">Plain copy in the Android/data folder</label><input type="checkbox" class="switch" id="st-autocopy"><span class="sw-state"></span></div>
-      <p class="small muted">Off by default: anyone who connects the unlocked phone to a computer can read this file. Use a password-encrypted backup instead (Report tab).</p>
-      <p class="small muted">Data inside the app is protected by Android’s own encryption, <b>provided the phone has a screen lock</b> (PIN, pattern or password).</p>
+      <h2>PIN and data safety</h2>
+      <div class="set"><label for="st-lock">Lock when in the background</label>
+        <select id="st-lock"><option value="1">after 1 min</option><option value="5">after 5 min</option><option value="15">after 15 min</option><option value="60">after 1 hour</option><option value="0">only when closed</option></select>
+      </div>
+      <button class="btn ghost" id="pin-change">Change PIN</button>
+      <button class="btn ghost" id="lock-now">Lock now</button>
+      <p class="small muted">Readings inside the app are encrypted with your PIN. Reminders also arrive when the app is locked, and they never show your readings.</p>
+      <div class="set"><label for="st-autocopy">Second copy in the Android/data folder</label><input type="checkbox" class="switch" id="st-autocopy"><span class="sw-state"></span></div>
+      <p class="small muted">Off by default. It saves your data if the app fails, and it opens only with your PIN. For a copy kept outside the phone, use the backup in the Report tab.</p>
+      <p class="small muted">A longer PIN is harder to guess. A screen lock on the phone is still a good idea.</p>
     </div>
 
     <div class="card hidden" id="test-tools">
@@ -276,5 +285,6 @@ localStorage.setItem('cisnienie-dane',JSON.stringify({version:1,created:day(30)+
 <div id="print"></div>
 
 <script src="app.js"></script>
+<script>if(window.DEMO_NEW){loadData();enterApp()}</script>
 </body>
 </html>
