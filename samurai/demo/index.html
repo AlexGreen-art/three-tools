@@ -59,11 +59,16 @@ header h1{font-size:1.2rem;margin:0}
 header .acts{display:flex;gap:.4em}
 header .acts button{min-height:40px;padding:.4em .8em}
 header .sosh{background:var(--ochre);color:#fff;border-color:var(--ochre)}
-main{padding:14px 16px 96px;max-width:640px;margin:0 auto}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+/* Menu ma własne miejsce na dole: treść przewija się nad nim, nigdy pod nim. */
+html,body{height:100%}
+body{display:flex;flex-direction:column}
+body>.screen{flex-shrink:0;width:100%}
+#app{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+main{flex:1 1 0;min-height:0;overflow-y:auto;width:100%;padding:14px max(16px,calc((100% - 608px)/2)) 20px}
+nav.bottom{flex:none;z-index:10;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav.bottom button{flex:1 1 0;min-width:0;border:0;border-radius:0;background:none;padding:.7em 0;font-size:.68rem;letter-spacing:-.01em;color:var(--muted);min-height:56px}
 nav.bottom button.on{color:var(--brown);font-weight:600;box-shadow:inset 0 3px 0 var(--brown)}
-#savestate{font-size:.75rem;color:var(--muted)}
+#savestate{position:absolute;left:16px;bottom:3px;font-size:.7rem;line-height:1;color:var(--muted)}
 
 .datenav{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8em}
 .datenav strong{font-family:Georgia,serif;font-weight:normal;font-size:1.1rem}
@@ -129,7 +134,7 @@ ul.rlist button.link{font-size:.85rem;padding:.1em .3em}
 #edText{min-height:40vh;line-height:1.5}
 /* wieczór */
 .evening h2{text-align:center;font-size:1.5rem}
-.evening textarea.armorbg{min-height:52vh;font-size:1.1rem;line-height:1.5;color:#140f0c;font-weight:500;background-color:var(--card);background-size:cover;background-position:center 60%}
+.evening textarea.armorbg{display:block;width:100%;aspect-ratio:4/3;min-height:220px;resize:none;font-size:1.1rem;line-height:1.5;color:#140f0c;font-weight:500;background-color:var(--card);background-size:cover;background-position:center 60%}
 .evening button.primary{width:100%;margin-top:.8em;font-size:1.1rem;min-height:52px}
 #farewell{position:fixed;inset:0;z-index:50;background:rgba(34,28,24,.94);color:#f2ebdd;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Georgia,serif;font-size:1.4rem;opacity:0;transition:opacity 1s}
 #farewell.show{opacity:1}
@@ -164,7 +169,7 @@ ul.rlist button.link{font-size:.85rem;padding:.1em .3em}
 </style>
 </head>
 <body>
-<div id="demobar"><a href="../index.html">← Samurai: Armour Off</a><span>Browser demo with fictional data. PIN: <b>1234</b>. What you type stays in your browser.</span><button onclick="KEY=null;Object.keys(localStorage).filter(k=>k.startsWith('an_')).forEach(k=>localStorage.removeItem(k));location.reload()">Start again</button></div>
+<style>@media(min-width:700px){.evening textarea.armorbg{width:min(100%,calc((100vh - 400px)*4/3))!important;margin:0 auto}.evening button.primary{display:block;max-width:420px;margin-left:auto;margin-right:auto}}</style><div id="demobar"><a href="../index.html">← Samurai: Armour Off</a><span>Browser demo with fictional data. PIN: <b>1234</b>. What you type stays in your browser.</span><button onclick="KEY=null;Object.keys(localStorage).filter(k=>k.startsWith('an_')).forEach(k=>localStorage.removeItem(k));location.reload()">Start again</button></div>
 <style>#demobar{display:flex;flex-wrap:wrap;gap:.3em 1.2em;align-items:center;justify-content:center;padding:.5em 1em;font:14px/1.4 system-ui,sans-serif;background:#22332c;color:#eef3ee}#demobar a,#demobar button{color:#eef3ee;background:none;border:0;font:inherit;text-decoration:underline;cursor:pointer;padding:.2em 0;min-height:0;width:auto;margin:0}</style>
 
 
@@ -507,7 +512,7 @@ function saveNow() {
 }
 
 /* ================= start, PIN, blokada ================= */
-function show(id) { for (const s of ['intro', 'lock', 'app']) $('#' + s).hidden = s !== id; }
+function show(id) { for (const s of ['intro', 'lock', 'app']) $('#' + s).hidden = s !== id; document.scrollingElement.scrollTop = 0; }
 function start() {
   if (!(window.crypto && crypto.subtle)) { show('lock'); $('#lockform').innerHTML = '<p class="status">' + tr('Ten telefon nie obsługuje szyfrowania — aplikacja nie może bezpiecznie zapisać danych.') + '</p>'; return; }
   META = LS.get('meta');
@@ -569,8 +574,10 @@ function enterApp() { show('app'); CUR = today(); VIEW = 'dzis'; render(); }
 const VIEWS = {};
 function render() {
   document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('on', b.dataset.v === VIEW));
-  $('#view').innerHTML = VIEWS[VIEW](); trDom($('#view'));
-  window.scrollTo(0, 0);
+  // Ten sam ekran po kliknięciu zostaje w tym samym miejscu; nowy zaczyna się od góry.
+  const box = $('#view'), where = VIEW + (VIEW === 'dzis' || VIEW === 'raport' ? CUR : ''), y = box.dataset.where === where ? box.scrollTop : 0;
+  box.innerHTML = VIEWS[VIEW](); trDom(box);
+  box.dataset.where = where; box.scrollTop = y;
 }
 function dateNav(d) {
   return `<div class="datenav">
